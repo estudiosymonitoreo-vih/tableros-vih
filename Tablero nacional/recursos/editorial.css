@@ -622,8 +622,8 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 
 /* Referencias nacionales en las solapas del tablero nacional. */
 .referencia-grafico{fill:#b3d7f2;font-size:11px;font-weight:400}
-.perfil-total strong,.tratamiento-superior .mini:first-child .numero-indicador,
-.evolucion-resumen .evolucion-total-tarv .numero-indicador{color:var(--acento)}
+.perfil-total strong,.tratamiento-superior .mini:first-child .numero-indicador{color:var(--acento)}
+.evolucion-resumen .evolucion-total-tarv .numero-indicador{color:var(--acento)!important}
 .tratamiento-superior .numero-indicador .referencia-nacional,
 .evolucion-perdida .numero-indicador .referencia-nacional,
 .cobertura-laboratorio .referencia-nacional{display:inline-block;margin:0 0 0 6px;letter-spacing:normal;font-weight:400;white-space:nowrap}
