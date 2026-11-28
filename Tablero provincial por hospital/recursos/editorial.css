@@ -663,8 +663,20 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 @media(min-width:700px){
   .tg-columna-territorial{grid-column:4;grid-row:1/5;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,239px)}
   .tg-columna-territorial>.grafico-panel{grid-area:auto}
-  .territorial[data-vista="prevencion"] #vista-territorial{overflow-y:auto;scrollbar-gutter:stable}
-  .territorial-prevencion{height:auto;grid-template-rows:281px 28px 301px}
+  .tg-columna-territorial{margin-top:-43px}
+  .territorial .tg-mapa>.rotulo{display:flex;align-items:center;min-height:33px;padding:0}
+  .territorial[data-vista="prevencion"] #vista-territorial{
+    top:var(--top-titulo,181px);height:calc(var(--alto-vista,478px) + 43px)
+  }
+  .territorial-prevencion{height:100%;grid-template-rows:minmax(0,1fr) 28px minmax(0,1fr);row-gap:6px}
+  .tp-separador{grid-column:1/3;justify-content:flex-start}
+  .tp-separador::before,.tp-separador::after{display:none}
+  .tp-pep,.tp-mapa-pep{grid-row:2/4}
+  .territorial .territorial-prevencion .grafico-panel>.rotulo{
+    border-top:0;min-height:0;height:auto;padding:0 0 4px;line-height:1.2
+  }
+  .territorial-prevencion .mapa-exportacion{margin-top:2px}
+  .territorial-prevencion .mapa-exportacion>summary{padding:3px 6px;font-size:11px}
 }
 @media(max-width:699px){
   .tg-columna-territorial .tg-mapa{height:400px}
