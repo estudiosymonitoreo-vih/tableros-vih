@@ -116,7 +116,7 @@
     ticks.forEach(v=>{const q=(v-lo)/(hi-lo||1),pos=horizontal?left+iw*q:top+ih-ih*q,val=estricta?10**v:simetrica?Math.sign(v)*(10**Math.abs(v)-1):v,txt=formato?formato(val):null;const texto=txt?.endsWith('%')?txt:Math.abs(val)>=1000?f(val/1000,Math.abs(val)%1000?1:0)+" mil":txt||f(val,pct?0:Math.abs(val)<2&&val!==0?1:0)+(pct?"%":"");s.append(sv("line",horizontal?{x1:pos,y1:top,x2:pos,y2:top+ih,stroke:"#ffffff38"}:{x1:left,y1:pos,x2:W-right,y2:pos,stroke:"#ffffff38"}));s.append(sv("text",{x:horizontal?pos:left-5,y:horizontal?H-8:pos+4,"text-anchor":horizontal?"middle":"end",fill:"white","font-size":11},texto));});
     xs.forEach((label,i)=>{
       if(!horizontal&&!historico&&xs.length>12&&i%Math.ceil(xs.length/18)!==0&&i!==xs.length-1)return;
-      const pos=(i+.5)*(horizontal?ih:iw)/xs.length,x=horizontal?left-7:left+pos,y=horizontal?top+pos+4:historico?H-bottom+(xs.length<=8&&!comparadorTerritorial?16:10):anualPep?H-12:perfilMediana?H-13:territorial?H-bottom+18:H-36,attrs={class:'etiqueta-categoria',x,y,"text-anchor":horizontal?"end":"middle",fill:"white","font-size":11};
+      const pos=(i+.5)*(horizontal?ih:iw)/xs.length,x=horizontal?left-7:left+pos,y=horizontal?top+pos+4:historico?H-bottom+(xs.length<=8&&!comparadorTerritorial?16:10):anualPep?H-12:perfilMediana?H-13:territorial?H-bottom+18:H-(referencias?40:36),attrs={class:'etiqueta-categoria',x,y,"text-anchor":horizontal?"end":"middle",fill:"white","font-size":11};
       if(!horizontal&&!etiquetasCompactas&&xs.length>12){attrs.transform=`rotate(${historico?-90:-55} ${x} ${y})`;attrs["text-anchor"]="end";attrs["font-size"]=historico?10:9;}
       const text=/^\d{4}-\d{2}-\d{2}$/.test(label)?label.slice(0,7):rankingRegional?label:label.replace(/^Provincia de /i,'');
       const limite=rankingRegional?32:comparadorTerritorial?27:historico?20:24,visible=text.length>limite?(comparadorTerritorial?text.slice(0,9)+'…'+text.slice(-17):text.slice(0,limite-1)+'…'):text,node=sv('text',attrs,visible);
@@ -140,8 +140,12 @@
         lineas.slice(0,3).forEach((parte,i)=>node.append(sv('tspan',{x,dy:i?fuente+1:0},parte)));
       }
       if(!horizontal&&!etiquetasCompactas&&xs.length<=8&&text.includes(' ')){node.textContent='';const words=text.split(' '),parts=words.length>2?[words.slice(0,2).join(' '),words.slice(2).join(' ')]:words;parts.forEach((v,j)=>node.append(sv('tspan',{x,dy:j?11:0},v)));}
-      const referencia=referenciaPais(referencias?.get(label));
-      if(referencia)s.append(sv("text",{class:"referencia-grafico",x,y:y+(node.childElementCount||1)*11+4,"text-anchor":"middle"},referencia));
+      const valorPais=referencias?.get(label);
+      if(referenciaPais(valorPais)){
+        const referencia=sv("text",{class:"referencia-grafico",x,y:y+(node.childElementCount||1)*11+4,"text-anchor":"middle"});
+        referencia.append(sv("tspan",{x},f(valorPais,1)+"%"),sv("tspan",{x,dy:11},"nacional"));
+        s.append(referencia);
+      }
       node.append(sv('title',{},label));s.append(node);
     });
     ss.forEach((name,j)=>{
