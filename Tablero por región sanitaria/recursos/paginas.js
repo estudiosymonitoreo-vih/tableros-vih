@@ -20,7 +20,6 @@
   dimensionar();
   const general=()=>d.general.find(r=>r.Provincia_atencion===provincia())||{};
   const filaPais=id=>(t[id]||[]).find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
-  const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const referenciaPais=v=>ordenJurisdiccion(provincia())!==0&&numeric(v)?f(v,1)+"% nacional":null;
   function agregarReferencia(host,v,prefijo){
     const texto=referenciaPais(v);
@@ -306,6 +305,7 @@
   }
   window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero};
   if(d.ambito&&d.ambito!=="nacional"){window.addEventListener("resize",dimensionar);return;}
+  const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const home=el("div","pagina pagina-principal");home.id="vista-general";
   document.querySelectorAll("main>section").forEach(s=>home.append(s));document.querySelector("main").insertBefore(home,document.querySelector("footer"));
   const mini=el("div");mini.id="mini-mapa";home.append(mini);window.crearMapaComparativoSVIH(mini,[],{mini:true,seleccion:provincia()});
