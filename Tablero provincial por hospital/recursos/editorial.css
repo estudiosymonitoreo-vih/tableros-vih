@@ -644,7 +644,7 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 .tl-distribucion-cd4 .leyenda{justify-content:flex-start;margin:4px 0}
 .tl-distribucion-cd4 .cobertura-laboratorio{margin-top:2px}
 @media(min-width:700px){
-  .territorial-laboratorio{grid-template-rows:125px minmax(0,1fr)}
+  .territorial-laboratorio{grid-template-rows:minmax(150px,max-content) minmax(0,1fr)}
   .territorial .tl-viral,.territorial .tl-distribucion-cd4{grid-row:1}
   .territorial .tl-viral{grid-column:1;flex-direction:column;align-items:stretch;gap:0;border:0;padding:0}
   .territorial .tl-viral>.rotulo{width:auto;max-width:none;font-size:17px}
