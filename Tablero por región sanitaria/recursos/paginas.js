@@ -76,7 +76,7 @@
     entrada.oninput=()=>{estado.q=entrada.value.toLocaleLowerCase();vista.scrollTop=0;pintar()};pintar();
   }
   function barras(host,datos,x,y,serie=null,{horizontal=false,pct=false,linea=false,log=false,conBarras=false,formato=null,etiquetasHorizontales=false,ordenSeries=null,referencias=null,etiquetaReferencia="nacional"}={}) {
-    const a=datos.filter(r=>numeric(r[y])&&r[x]!==null&&r[x]!==undefined);
+    const a=datos.filter(r=>(numeric(r[y])||r.insuficiente)&&r[x]!==null&&r[x]!==undefined);
     if(!a.length)return vacio(host);
     const xs=uniq(a.map(r=>String(r[x]))),ss=ordenSeries||(serie?uniq(a.map(r=>String(r[serie]))):["Valor"]);
     // Nunca sumar claves repetidas silenciosamente.
@@ -150,7 +150,16 @@
     ss.forEach((name,j)=>{
       let path=[];
       xs.forEach((label,i)=>{const r=a.find(r=>String(r[x])===label&&(!serie||String(r[serie])===name));if(!r){if(path.length){s.append(sv("polyline",{points:path.join(" "),fill:"none",stroke:colores[j%7],"stroke-width":2}));path=[];}return;}
-        const step=(horizontal?ih:iw)/xs.length,band=step*.8/ss.length,base=horizontal?left+iw*unit(0):top+ih-ih*unit(0),pos=horizontal?left+iw*unit(r[y]):top+ih-ih*unit(r[y]);
+        const step=(horizontal?ih:iw)/xs.length,band=step*.8/ss.length;
+        if(r.insuficiente){
+          const labelX=horizontal?left+5:left+i*step+step*.1+(j+.45)*band;
+          const labelY=horizontal?top+i*step+step*.1+(j+.6)*band:top+ih-20;
+          const aviso=sv("text",{class:"etiqueta-insuficiente",x:labelX,y:labelY,fill:"#dce6f5","font-size":10,"text-anchor":horizontal?"start":"middle","aria-label":window.SVIH_DATOS_INSUFICIENTES});
+          if(!horizontal&&band<115){for(const [k,parte] of ["Sin datos","suficiente"].entries())aviso.append(sv("tspan",{x:labelX,dy:k?11:0},parte));}
+          else aviso.textContent=window.SVIH_DATOS_INSUFICIENTES;
+          aviso.append(sv("title",{},window.SVIH_DATOS_INSUFICIENTES));s.append(aviso);return;
+        }
+        const base=horizontal?left+iw*unit(0):top+ih-ih*unit(0),pos=horizontal?left+iw*unit(r[y]):top+ih-ih*unit(r[y]);
         if(linea){const px=left+(i+.5)*iw/xs.length;if(conBarras)s.append(sv("rect",{x:left+i*step+step*.1,y:Math.min(base,pos),width:step*.8,height:Math.abs(pos-base),fill:colores[1]}));path.push(`${px},${pos}`);const c=sv("circle",{cx:px,cy:pos,r:2.5,fill:colores[j%7]});c.append(sv("title",{},`${label} · ${name}: ${f(r[y],2)}`));s.append(c);return;}
         const color=cs[(serie?j:!horizontal&&xs.length<=8?i:0)%cs.length];
         const unica=!horizontal&&a.length===1&&ss.length===1,ancho=unica?Math.min(64,band*.9):band*.9,bx=unica?left+iw/2-ancho/2:left+i*step+step*.1+j*band;
@@ -673,7 +682,15 @@
     }
     const indicadoresCorte=new Set(filasCorte.map(r=>r.Indicador));
     const anteriores=(t.historico||[]).filter(r=>!(r.Periodo===d.corte&&indicadoresCorte.has(r.Indicador)));
-    const rows=[...anteriores,...filasCorte].filter(r=>!desconocida(r.Provincia_atencion)),controles=el("div","controles-historicos con-orden");host.append(controles);const etiquetas=window.SVIH_ETIQUETAS_INDICADORES;const inds=uniq(rows.map(r=>r.Indicador)).filter(k=>Object.hasOwn(etiquetas,k)),periodos=uniq(rows.map(r=>r.Periodo)).sort().reverse();
+    const fuentes=[...anteriores,...filasCorte];
+    const claveCorte=(r,id)=>JSON.stringify([r.Provincia_atencion,r.Periodo,id]);
+    const coberturas=new Map(fuentes.filter(r=>["Prop_con_info_cv","Prop_con_info_cd4"].includes(r.Indicador)).map(r=>[claveCorte(r,r.Indicador),r.Valor]));
+    for(const r of d.general)coberturas.set(claveCorte({...r,Periodo:d.corte},"Prop_con_info_cv"),r.Prop_con_info_cv);
+    const rows=fuentes.filter(r=>!desconocida(r.Provincia_atencion)).map(r=>{
+      const campo=window.campoCoberturaSVIH(r.Indicador);
+      return campo&&window.coberturaInsuficienteSVIH({[campo]:coberturas.get(claveCorte(r,campo))},r.Indicador)
+        ?{...r,Valor:null,insuficiente:true}:r;
+    }),controles=el("div","controles-historicos con-orden");host.append(controles);const etiquetas=window.SVIH_ETIQUETAS_INDICADORES;const inds=uniq(rows.map(r=>r.Indicador)).filter(k=>Object.hasOwn(etiquetas,k)),periodos=uniq(rows.map(r=>r.Periodo)).sort().reverse();
     if(!inds.length){vacio(host);return;}if(!inds.includes(histIndicador))histIndicador=inds.includes("N_TARV")?"N_TARV":inds[0];if(!histPeriodos)histPeriodos=periodos.slice(0,1);
     const jurisdicciones=uniq(rows.map(r=>r.Provincia_atencion)).sort(compararJurisdicciones);
     if(histJurisdicciones===null)histJurisdicciones=jurisdicciones.includes("País")?["País"]:jurisdicciones.slice(0,1);else histJurisdicciones=histJurisdicciones.filter(v=>jurisdicciones.includes(v));
@@ -754,7 +771,9 @@
       normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion)),
       window.porcentajePerdidaSeguimientoSVIH(r)
     ]));
+    const coberturaCV=new Map(d.general.map(r=>[normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion)),r.Prop_con_info_cv]));
     const datos=(t.comparativo||[]).map(r=>({...agregados.get(normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion))),...r,
+      Prop_con_info_cv:coberturaCV.get(normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion))),
       Prop_perdida_seguimiento:perdidas.get(normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion)))??null
     }));
     const g=el("div","comparativo-grid"),selector=el("div","selector-comparativo"),encabezado=el("div","encabezado-selector","Indicador (1)"),buscar=el("input","buscar-indicador"),lista=el("div","lista-indicadores"),vista=el("div","comparativo-vista"),titulo=el("h3","titulo-comparativo"),cuerpo=el("div","comparativo-cuerpo"),mapaHost=el("div","comparativo-mapa"),barHost=el("div","comparativo-barras");buscar.type="search";buscar.placeholder="Escribí el término de búsqueda";buscar.setAttribute("aria-label","Buscar indicador provincial");selector.append(encabezado,buscar,lista);cuerpo.append(mapaHost,barHost);vista.append(titulo,cuerpo);g.append(selector,vista);host.append(g);
@@ -764,12 +783,12 @@
     definicion.tabIndex=0;
     g.append(definicion);
     let indicadorMapa=null;
-    const configs=window.SVIH_COMPARATIVO;function dibujar(){const cfg=configs.find(x=>x.id===indicadorComparativo),formato=v=>numeric(v)?f(v,cfg.tipo==="numero"?0:1)+(cfg.tipo==="porcentaje"?"%":cfg.tipo==="edad"?" años":""):"—";titulo.textContent=cfg.titulo;const rows=datos.filter(r=>r.Provincia_atencion!=="País"&&!desconocida(r.Provincia_atencion)).map(r=>({...r,valor:window.valorComparativoSVIH(r,cfg)})),pais=datos.find(r=>r.Provincia_atencion==="País");
+    const configs=window.SVIH_COMPARATIVO;function dibujar(){const cfg=configs.find(x=>x.id===indicadorComparativo),formato=v=>numeric(v)?f(v,cfg.tipo==="numero"?0:1)+(cfg.tipo==="porcentaje"?"%":cfg.tipo==="edad"?" años":""):"—";titulo.textContent=cfg.titulo;const rows=datos.filter(r=>r.Provincia_atencion!=="País"&&!desconocida(r.Provincia_atencion)).map(r=>{const insuficiente=window.coberturaInsuficienteSVIH(r,cfg.id);return {...r,insuficiente,valor:insuficiente?null:window.valorComparativoSVIH(r,cfg)};}),pais=datos.find(r=>r.Provincia_atencion==="País");
       // Alternar el ranking no reconstruye el mapa ni pierde su zoom.
       if(indicadorMapa!==cfg.id){
         window.mostrarDefinicionIndicadorSVIH(definicion,cfg.id,t.definiciones);
         const alcance=/jurisdicción|provincia/i.test(cfg.titulo)?", Argentina":" según jurisdicción, Argentina";
-        window.crearMapaComparativoSVIH(mapaHost,rows,{formato,nacional:window.valorComparativoSVIH(pais,cfg),
+        window.crearMapaComparativoSVIH(mapaHost,rows,{formato,nacional:window.coberturaInsuficienteSVIH(pais,cfg.id)?null:window.valorComparativoSVIH(pais,cfg),nacionalInsuficiente:window.coberturaInsuficienteSVIH(pais,cfg.id),
           tituloExportacion:`${cfg.titulo}${alcance} · Corte: ${d.fecha}`});
         indicadorMapa=cfg.id;
       }

@@ -142,6 +142,16 @@ window.mostrarDefinicionIndicadorSVIH = (host, id, catalogo = []) => {
 
 // Mismo criterio visual en Principal y Laboratorio: celeste desde 70%,
 // transición continua y naranja intenso en 40% o menos, sin cambiar el valor.
+window.SVIH_DATOS_INSUFICIENTES = "Sin datos suficiente";
+window.campoCoberturaSVIH = indicador => ({
+  Prop_indetectables: "Prop_con_info_cv",
+  Prop_CD4_menor_200: "Prop_con_info_cd4",
+  Prop_CD4_menor_350: "Prop_con_info_cd4"
+})[indicador];
+window.coberturaInsuficienteSVIH = (fila, indicador) => {
+  const campo = window.campoCoberturaSVIH(indicador);
+  return Boolean(campo && Number.isFinite(fila?.[campo]) && fila[campo] < 50);
+};
 window.colorInformacionCargaViralSVIH = valor => {
   const avance = Number.isFinite(valor) ? Math.max(0, Math.min(1, (70 - valor) / 30)) : 0;
   const inicio = [158, 217, 250], fin = [255, 140, 0];

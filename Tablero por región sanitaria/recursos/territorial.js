@@ -129,6 +129,7 @@
       if(indicador==='Prop_perdida_seguimiento'){
         for(let i=0;i<rows.length;i++)rows[i]={...rows[i],Prop_perdida_seguimiento:valorComparable(rows[i],indicador)};
       }
+      for(let i=0;i<rows.length;i++)if(window.coberturaInsuficienteSVIH(rows[i],indicador))rows[i]={...rows[i],[indicador]:null,insuficiente:true};
       rows.sort((a,b)=>{
         if(ordenComparadores[tipoOrden]==='valor'&&!porGenero){
           if(numeric(a[indicador])!==numeric(b[indicador]))return numeric(a[indicador])?-1:1;
@@ -171,7 +172,7 @@
     const valor=(r,id)=>{
       if(!r)return null;
       if(id==='Porc_en_TARV')return numeric(r.N_TARV)&&provincia?.N_TARV>0?100*r.N_TARV/provincia.N_TARV:null;
-      return valorComparable(r,id);
+      return window.coberturaInsuficienteSVIH(r,id)?null:valorComparable(r,id);
     };
     const pagina=el('div','comparativo-grid mapa-regional-grid'),selector=el('div','selector-comparativo');
     const buscar=el('input','buscar-indicador'),lista=el('div','lista-indicadores');
@@ -198,7 +199,7 @@
       const formato=v=>numeric(v)?f(v,pct||edad||window.esPromedioLaboratorioSVIH(id)?1:0)+(pct?'%':edad?' años':''):'—';
       const filas=baseRegiones.map(r=>({
         codigo:norm(r.Provincia_atencion).split(' ').at(-1).toUpperCase(),
-        region:r.Provincia_atencion,valor:valor(r,id)
+        region:r.Provincia_atencion,valor:valor(r,id),insuficiente:window.coberturaInsuficienteSVIH(r,id)
       }));
       titulo.textContent=etiqueta;
       const valorProvincial=valor(provincia,id);
@@ -206,7 +207,7 @@
       orden.setAttribute('aria-label','Ordenar regiones por '+(ordenMapaRegional==='valor'?'número de región':'valor'));
       if(mapaDibujado!==id){
         const mostrarProvincial=id!=='Porc_en_TARV'&&id!=='Porc_prep';
-        window.crearMapaRegionesSVIH(mapaHost,filas,{formato,provincial:valorProvincial,mostrarProvincial,
+        window.crearMapaRegionesSVIH(mapaHost,filas,{formato,provincial:valorProvincial,provincialInsuficiente:window.coberturaInsuficienteSVIH(provincia,id),mostrarProvincial,
           tituloExportacion:etiqueta+' · Regiones sanitarias de Buenos Aires · '+datos.fecha});
         window.mostrarDefinicionIndicadorSVIH(definicion,id,definiciones);
         mapaDibujado=id;
@@ -219,7 +220,7 @@
         return roman(a.region)-roman(b.region);
       });
       ranking.replaceChildren();
-      barras(ranking,[...filas,{region:'Provincia de Buenos Aires',valor:valorProvincial}],'region','valor',null,{horizontal:true,formato});
+      barras(ranking,[...filas,{region:'Provincia de Buenos Aires',valor:valorProvincial,insuficiente:window.coberturaInsuficienteSVIH(provincia,id)}],'region','valor',null,{horizontal:true,formato});
       const grafico=ranking.querySelector('.grafico-svg');
       if(grafico){grafico.dataset.tituloExportacion=etiqueta;grafico.dataset.ambitoExportacion='Regiones sanitarias de Buenos Aires';}
     }
