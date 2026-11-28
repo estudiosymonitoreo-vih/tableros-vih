@@ -240,7 +240,9 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .perdida-seguimiento .desglose{order:2;display:flex;flex-direction:column;align-items:flex-start;padding:0;font-size:12px;gap:4px}
   .desglose strong{font-size:30px;letter-spacing:-.6px;line-height:1}
   .panel-mapa{top:-128px;height:470px;padding-left:18px}.panel-mapa h3{font-size:19px}
-  .panel-mapa>p{font-size:9px}.notas-principal{font-size:8px;bottom:40px}
+  .panel-mapa>p{font-size:9px}
+  .notas-principal{display:flex;align-items:baseline;gap:12px;right:28px;font-size:8px;bottom:37px}
+  .notas-principal p{min-width:0}
   .diseno-perfil{height:490px;grid-template-columns:1fr 1.1fr 1fr;grid-template-rows:74px 205px 175px;gap:18px;grid-template-areas:'resumen resumen resumen' 'genero localidades residencia' 'mediana edad residencia'}
   .perfil-resumen .interior{display:flex;flex-direction:row;align-items:center;gap:20px;overflow:visible}
   .perfil-total{display:flex;align-items:center;gap:10px;flex:0 0 350px;min-width:0;border-right:1px solid #829dbb;padding-right:18px}
@@ -618,4 +620,37 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
   .evolucion-signo-suma{font-size:16px;line-height:26px}
   .diseno-laboratorio .cobertura-laboratorio{position:static;width:auto}
   .laboratorio-cd4 .interior{padding:0}
+}
+
+/* Referencias nacionales en las solapas del tablero nacional. */
+.referencia-grafico{fill:#b3d7f2;font-size:11px;font-weight:400}
+.perfil-total strong,.tratamiento-superior .mini:first-child .numero-indicador{color:var(--acento)}
+.evolucion-resumen .evolucion-total-tarv .numero-indicador{color:var(--acento)!important}
+.tratamiento-superior .numero-indicador .referencia-nacional,
+.evolucion-perdida .numero-indicador .referencia-nacional,
+.cobertura-laboratorio .referencia-nacional{display:inline-block;margin:0 0 0 6px;letter-spacing:normal;font-weight:400;white-space:nowrap}
+.cobertura-laboratorio .referencia-nacional{margin-left:0}
+.laboratorio-cd4 .leyenda .referencia-nacional{margin:0 0 0 auto;white-space:nowrap}
+.cd4-barra .cd4-menor-200{font-size:16px;font-weight:750}
+
+.territorial .numero-indicador .referencia-nacional,
+.territorial .supresion-disponibilidad .referencia-nacional{
+  display:inline-block;margin:0 0 0 6px;white-space:nowrap;font-weight:400;letter-spacing:normal
+}
+.supresion-valor{flex:none}
+.supresion-disponibilidad{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.territorial .supresion-linea .ic-viral{margin:0}
+.tl-distribucion-cd4 .cd4-barra{margin:5px 0 0}
+.tl-distribucion-cd4 .leyenda{justify-content:flex-start;margin:4px 0}
+.tl-distribucion-cd4 .cobertura-laboratorio{margin-top:2px}
+@media(min-width:700px){
+  .territorial-laboratorio{grid-template-rows:125px minmax(0,1fr)}
+  .territorial .tl-viral,.territorial .tl-distribucion-cd4{grid-row:1}
+  .territorial .tl-viral{grid-column:1;flex-direction:column;align-items:stretch;gap:0;border:0;padding:0}
+  .territorial .tl-viral>.rotulo{width:auto;max-width:none;font-size:17px}
+  .territorial .tl-viral>.interior{display:block;padding:0}
+  .tl-viral .supresion-linea{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0}
+  .tl-viral .supresion-linea .ic-viral{white-space:normal;font-size:12px}
+  .tl-viral .supresion-disponibilidad{grid-column:1/-1}
+  .territorial .tl-distribucion-cd4{grid-column:2}
 }
