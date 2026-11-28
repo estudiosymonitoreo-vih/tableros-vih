@@ -628,15 +628,19 @@
   function laboratorio(host){
     const g=el("div","diseno-laboratorio");host.append(g);const resumen=panel(g,"% de personas en TARV con carga viral indetectable (<50)","laboratorio-viral"),actual=general();
     const supresion=el("div","viral-supresion");
-    supresion.append(el("strong","viral-valor",f(actual.Prop_indetectables,1)+"%"));
-    agregarReferencia(supresion,generalPais?.Prop_indetectables);
-    resumen.append(supresion,el("div","viral-ic",`IC 95   ${f(actual.Prop_indetect_IC95_inf,1)}%  ${f(actual.Prop_indetect_IC95_sup,1)}%`));
+    const suficienteCV=numeric(actual.Prop_con_info_cv)&&actual.Prop_con_info_cv>=50;
+    if(suficienteCV){
+      supresion.append(el("strong","viral-valor",numeric(actual.Prop_indetectables)?f(actual.Prop_indetectables,1)+"%":"—"));
+      if(generalPais?.Prop_con_info_cv>=50)agregarReferencia(supresion,generalPais?.Prop_indetectables);
+    }else supresion.append(el("p","sin-informacion-suficiente","Sin información suficiente"));
+    resumen.append(supresion);
+    if(suficienteCV&&numeric(actual.Prop_indetect_IC95_inf)&&numeric(actual.Prop_indetect_IC95_sup))resumen.append(el("div","viral-ic",`IC 95   ${f(actual.Prop_indetect_IC95_inf,1)}%  ${f(actual.Prop_indetect_IC95_sup,1)}%`));
     const cobertura=el("div","viral-cobertura cobertura-laboratorio"),valorCobertura=el("strong",null,numeric(actual.Prop_con_info_cv)?f(actual.Prop_con_info_cv,1)+"%":"—");valorCobertura.style.color=window.colorInformacionCargaViralSVIH(actual.Prop_con_info_cv);cobertura.append(el("span",null,"Información sobre carga viral"),valorCobertura);agregarReferencia(cobertura,generalPais?.Prop_con_info_cv);resumen.parentElement.append(cobertura);
     const cd=panel(g,"Distribución de CD4 en personas en TARV","laboratorio-cd4"),info=el("div","cd4-cobertura cobertura-laboratorio");
     const proporcionCD4=filas("cd4_cobertura")[0]?.Prop_con_info_cd4,valorCD4=el("strong",null,numeric(proporcionCD4)?f(proporcionCD4,1)+"%":"—");
     valorCD4.style.color=window.colorInformacionCargaViralSVIH(proporcionCD4);
     info.append(el("span",null,"Información sobre CD4"),valorCD4);agregarReferencia(info,filaPais("cd4_cobertura")?.Prop_con_info_cd4);cd.parentElement.append(info);
-    const ordenCD4=["500 o más","350 a 499","200 a 349","<200"],dist=filas("cd4_distribucion").slice().sort((a,b)=>ordenCD4.indexOf(a.intervalo_cd4)-ordenCD4.indexOf(b.intervalo_cd4));if(!dist.length)vacio(cd);else{const bar=el("div","cd4-barra");dist.forEach((r,i)=>{const seg=el("span",r.intervalo_cd4==="<200"?"cd4-menor-200":null,f(r.porcentaje,1)+"%");seg.style.width=(numeric(r.porcentaje)?r.porcentaje:0)+"%";seg.style.background=colores[i%7];seg.title=r.intervalo_cd4+": "+f(r.n_personas)+" personas";bar.append(seg)});cd.append(bar);leyenda(cd,dist.map(r=>r.intervalo_cd4));
+    const ordenCD4=["500 o más","350 a 499","200 a 349","<200"],dist=filas("cd4_distribucion").slice().sort((a,b)=>ordenCD4.indexOf(a.intervalo_cd4)-ordenCD4.indexOf(b.intervalo_cd4));if(!(numeric(proporcionCD4)&&proporcionCD4>=50))cd.append(el("p","sin-informacion-suficiente","Sin información suficiente"));else if(!dist.length)vacio(cd);else{const bar=el("div","cd4-barra");dist.forEach((r,i)=>{const seg=el("span",r.intervalo_cd4==="<200"?"cd4-menor-200":null,f(r.porcentaje,1)+"%");seg.style.width=(numeric(r.porcentaje)?r.porcentaje:0)+"%";seg.style.background=colores[i%7];seg.title=r.intervalo_cd4+": "+f(r.n_personas)+" personas";bar.append(seg)});cd.append(bar);leyenda(cd,dist.map(r=>r.intervalo_cd4));
       const cd4Pais=t.cd4_distribucion?.find(r=>ordenJurisdiccion(r.Provincia_atencion)===0&&r.intervalo_cd4==="<200");
       agregarReferencia(cd.querySelector(".leyenda"),cd4Pais?.porcentaje,"CD4 <200 nacional");
     }

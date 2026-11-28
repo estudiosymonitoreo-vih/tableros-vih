@@ -20,7 +20,6 @@
   dimensionar();
   const general=()=>d.general.find(r=>r.Provincia_atencion===provincia())||{};
   const filaPais=id=>(t[id]||[]).find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
-  const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const referenciaPais=v=>ordenJurisdiccion(provincia())!==0&&numeric(v)?f(v,1)+"% nacional":null;
   function agregarReferencia(host,v,prefijo){
     const texto=referenciaPais(v);
@@ -76,7 +75,7 @@
     }
     entrada.oninput=()=>{estado.q=entrada.value.toLocaleLowerCase();vista.scrollTop=0;pintar()};pintar();
   }
-  function barras(host,datos,x,y,serie=null,{horizontal=false,pct=false,linea=false,log=false,conBarras=false,formato=null,etiquetasHorizontales=false,ordenSeries=null,referencias=null}={}) {
+  function barras(host,datos,x,y,serie=null,{horizontal=false,pct=false,linea=false,log=false,conBarras=false,formato=null,etiquetasHorizontales=false,ordenSeries=null,referencias=null,etiquetaReferencia="nacional"}={}) {
     const a=datos.filter(r=>numeric(r[y])&&r[x]!==null&&r[x]!==undefined);
     if(!a.length)return vacio(host);
     const xs=uniq(a.map(r=>String(r[x]))),ss=ordenSeries||(serie?uniq(a.map(r=>String(r[serie]))):["Valor"]);
@@ -102,7 +101,7 @@
     }
     // Cada barra histórica conserva su valor: reservar ancho mínimo evita que
     // múltiples períodos terminen con fuentes ilegibles; móvil permite desplazar.
-    const W=Math.max(200,host.clientWidth,anchoLimite,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-(perfilMediana?0:reserva)-(historico?14:0),host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTarv||anualPrep?45:Math.min(170,W*.38)):52,right=horizontal?58:26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?38:56,iw=W-left-right,ih=H-top-bottom;
+    const W=Math.max(200,host.clientWidth,anchoLimite,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-(perfilMediana?0:reserva)-(historico?14:0),host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTarv||anualPrep?45:Math.min(170,W*.38)):52,right=horizontal?58:26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
     const bruto=Math.max(0,...a.map(r=>r[y])),pot=10**Math.floor(Math.log10(bruto/4||1)),salto=[1,2,2.5,5,10].find(z=>z*pot>=bruto/4)*pot;
     const max=pct?100:Math.ceil(bruto/(salto||1))*(salto||1),min=Math.min(0,...a.map(r=>r[y]));
     const minDato=Math.min(...a.map(r=>r[y])),estricta=log&&minDato>0&&bruto/minDato>=10,simetrica=log&&minDato<=0;
@@ -116,7 +115,7 @@
     ticks.forEach(v=>{const q=(v-lo)/(hi-lo||1),pos=horizontal?left+iw*q:top+ih-ih*q,val=estricta?10**v:simetrica?Math.sign(v)*(10**Math.abs(v)-1):v,txt=formato?formato(val):null;const texto=txt?.endsWith('%')?txt:Math.abs(val)>=1000?f(val/1000,Math.abs(val)%1000?1:0)+" mil":txt||f(val,pct?0:Math.abs(val)<2&&val!==0?1:0)+(pct?"%":"");s.append(sv("line",horizontal?{x1:pos,y1:top,x2:pos,y2:top+ih,stroke:"#ffffff38"}:{x1:left,y1:pos,x2:W-right,y2:pos,stroke:"#ffffff38"}));s.append(sv("text",{x:horizontal?pos:left-5,y:horizontal?H-8:pos+4,"text-anchor":horizontal?"middle":"end",fill:"white","font-size":11},texto));});
     xs.forEach((label,i)=>{
       if(!horizontal&&!historico&&xs.length>12&&i%Math.ceil(xs.length/18)!==0&&i!==xs.length-1)return;
-      const pos=(i+.5)*(horizontal?ih:iw)/xs.length,x=horizontal?left-7:left+pos,y=horizontal?top+pos+4:historico?H-bottom+(xs.length<=8&&!comparadorTerritorial?16:10):anualPep?H-12:perfilMediana?H-13:territorial?H-bottom+18:H-(referencias?40:36),attrs={class:'etiqueta-categoria',x,y,"text-anchor":horizontal?"end":"middle",fill:"white","font-size":11};
+      const pos=(i+.5)*(horizontal?ih:iw)/xs.length,x=horizontal?left-7:left+pos,y=horizontal?top+pos+4:historico?H-bottom+(xs.length<=8&&!comparadorTerritorial?16:10):anualPep?H-12:perfilMediana?H-13:referencias?H-40:territorial?H-bottom+18:H-36,attrs={class:'etiqueta-categoria',x,y,"text-anchor":horizontal?"end":"middle",fill:"white","font-size":11};
       if(!horizontal&&!etiquetasCompactas&&xs.length>12){attrs.transform=`rotate(${historico?-90:-55} ${x} ${y})`;attrs["text-anchor"]="end";attrs["font-size"]=historico?10:9;}
       const text=/^\d{4}-\d{2}-\d{2}$/.test(label)?label.slice(0,7):rankingRegional?label:label.replace(/^Provincia de /i,'');
       const limite=rankingRegional?32:comparadorTerritorial?27:historico?20:24,visible=text.length>limite?(comparadorTerritorial?text.slice(0,9)+'…'+text.slice(-17):text.slice(0,limite-1)+'…'):text,node=sv('text',attrs,visible);
@@ -141,9 +140,9 @@
       }
       if(!horizontal&&!etiquetasCompactas&&xs.length<=8&&text.includes(' ')){node.textContent='';const words=text.split(' '),parts=words.length>2?[words.slice(0,2).join(' '),words.slice(2).join(' ')]:words;parts.forEach((v,j)=>node.append(sv('tspan',{x,dy:j?11:0},v)));}
       const valorPais=referencias?.get(label);
-      if(referenciaPais(valorPais)){
+      if(numeric(valorPais)&&(etiquetaReferencia!=="nacional"||ordenJurisdiccion(provincia())!==0)){
         const referencia=sv("text",{class:"referencia-grafico",x,y:y+(node.childElementCount||1)*11+4,"text-anchor":"middle"});
-        referencia.append(sv("tspan",{x},f(valorPais,1)+"%"),sv("tspan",{x,dy:11},"nacional"));
+        referencia.append(sv("tspan",{x},f(valorPais,1)+"%"),sv("tspan",{x,dy:11},etiquetaReferencia));
         s.append(referencia);
       }
       node.append(sv('title',{},label));s.append(node);
@@ -183,7 +182,7 @@
     [0,25,50,75,100].forEach(v=>{const y=T+ih-v/100*ih;s.append(sv("line",{x1:L,y1:y,x2:W-5,y2:y,stroke:"#ffffff40"}));s.append(sv("text",{x:L-3,y:y+4,fill:"white","font-size":10,"text-anchor":"end"},v+"%"));});
     gs.forEach((g,i)=>{let base=0;es.forEach((e,j)=>{const r=datos.find(r=>r[genero]===g&&r[edad]===e);if(!r)return;const x=L+i*iw/gs.length+3,w=iw/gs.length-6,rect=sv("rect",{x,y:T+ih-(base+r[valor])/100*ih,width:w,height:r[valor]/100*ih,fill:colores[j%7]});rect.append(sv("title",{},`${g} · ${e}: ${f(r[valor],1)}%`));s.append(rect);if(r[valor]>8)s.append(sv("text",{x:x+w/2,y:T+ih-(base+r[valor]/2)/100*ih+3,"text-anchor":"middle",fill:"#18284b","font-size":9},f(r[valor],1)+"%"));base+=r[valor];});const text=sv("text",{x:L+(i+.5)*iw/gs.length,y:host.closest('.perfil-edad')?H-13:H-23,"text-anchor":"middle",fill:"white","font-size":10});String(g).replace(" CIS","").split(" ").forEach((v,j)=>text.append(sv("tspan",{x:L+(i+.5)*iw/gs.length,dy:j?11:0},v)));s.append(text);});host.append(s);leyenda(host,es);const lista=host.querySelector(".leyenda");[...lista.children].reverse().forEach(n=>lista.append(n));
   }
-  function medidor(host,v,n,valorPais){if(!numeric(v)){vacio(host);return;}const s=sv("svg",{viewBox:"0 0 240 68",class:"medidor medidor-lineal",role:"img","aria-label":`${f(v,1)}%`});s.append(sv("text",{x:0,y:24,fill:"#9ed9fa","font-size":26,"font-weight":700},f(v,1)+"%"),sv("rect",{x:0,y:36,width:240,height:8,fill:"#536385"}),sv("rect",{x:0,y:36,width:240*Math.max(0,Math.min(100,v))/100,height:8,fill:"#9ed9fa"}),sv("text",{x:0,y:62,fill:"white","font-size":10},"0%"),sv("text",{x:240,y:62,fill:"white","font-size":10,"text-anchor":"end"},"100%"));const referencia=referenciaPais(valorPais);if(referencia){s.firstElementChild.append(sv("tspan",{class:"referencia-grafico",dx:7},referencia));s.setAttribute("aria-label",f(v,1)+"%, "+referencia);}host.append(el("div","numero-indicador",f(n)),s);}
+  function medidor(host,v,n,valorPais,etiquetaReferencia="nacional"){if(!numeric(v)){vacio(host);return;}const s=sv("svg",{viewBox:"0 0 240 68",class:"medidor medidor-lineal",role:"img","aria-label":`${f(v,1)}%`});s.append(sv("text",{x:0,y:24,fill:"#9ed9fa","font-size":26,"font-weight":700},f(v,1)+"%"),sv("rect",{x:0,y:36,width:240,height:8,fill:"#536385"}),sv("rect",{x:0,y:36,width:240*Math.max(0,Math.min(100,v))/100,height:8,fill:"#9ed9fa"}),sv("text",{x:0,y:62,fill:"white","font-size":10},"0%"),sv("text",{x:240,y:62,fill:"white","font-size":10,"text-anchor":"end"},"100%"));const referencia=etiquetaReferencia==="nacional"?referenciaPais(valorPais):numeric(valorPais)?f(valorPais,1)+"% "+etiquetaReferencia:null;if(referencia){s.firstElementChild.append(sv("tspan",{class:"referencia-grafico",dx:7},referencia));s.setAttribute("aria-label",f(v,1)+"%, "+referencia);}host.append(el("div","numero-indicador",f(n)),s);}
   function mapa(host,a,nombre="nombre_institucion",cantidad="cantidad"){
     const indicador=activa==="prep"?"Instituciones que distribuyen PrEP":"Instituciones que dispensaron PeP en los últimos 12 meses";
     window.crearMapaSVIH(host,a,{nombre,cantidad,seleccion:provincia(),tratamiento:activa==="prep"?"PrEP":"PeP",
@@ -306,6 +305,7 @@
   }
   window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero};
   if(d.ambito&&d.ambito!=="nacional"){window.addEventListener("resize",dimensionar);return;}
+  const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const home=el("div","pagina pagina-principal");home.id="vista-general";
   document.querySelectorAll("main>section").forEach(s=>home.append(s));document.querySelector("main").insertBefore(home,document.querySelector("footer"));
   const mini=el("div");mini.id="mini-mapa";home.append(mini);window.crearMapaComparativoSVIH(mini,[],{mini:true,seleccion:provincia()});
@@ -628,15 +628,19 @@
   function laboratorio(host){
     const g=el("div","diseno-laboratorio");host.append(g);const resumen=panel(g,"% de personas en TARV con carga viral indetectable (<50)","laboratorio-viral"),actual=general();
     const supresion=el("div","viral-supresion");
-    supresion.append(el("strong","viral-valor",f(actual.Prop_indetectables,1)+"%"));
-    agregarReferencia(supresion,generalPais?.Prop_indetectables);
-    resumen.append(supresion,el("div","viral-ic",`IC 95   ${f(actual.Prop_indetect_IC95_inf,1)}%  ${f(actual.Prop_indetect_IC95_sup,1)}%`));
+    const suficienteCV=numeric(actual.Prop_con_info_cv)&&actual.Prop_con_info_cv>=50;
+    if(suficienteCV){
+      supresion.append(el("strong","viral-valor",numeric(actual.Prop_indetectables)?f(actual.Prop_indetectables,1)+"%":"—"));
+      if(generalPais?.Prop_con_info_cv>=50)agregarReferencia(supresion,generalPais?.Prop_indetectables);
+    }else supresion.append(el("p","sin-informacion-suficiente","Sin información suficiente"));
+    resumen.append(supresion);
+    if(suficienteCV&&numeric(actual.Prop_indetect_IC95_inf)&&numeric(actual.Prop_indetect_IC95_sup))resumen.append(el("div","viral-ic",`IC 95   ${f(actual.Prop_indetect_IC95_inf,1)}%  ${f(actual.Prop_indetect_IC95_sup,1)}%`));
     const cobertura=el("div","viral-cobertura cobertura-laboratorio"),valorCobertura=el("strong",null,numeric(actual.Prop_con_info_cv)?f(actual.Prop_con_info_cv,1)+"%":"—");valorCobertura.style.color=window.colorInformacionCargaViralSVIH(actual.Prop_con_info_cv);cobertura.append(el("span",null,"Información sobre carga viral"),valorCobertura);agregarReferencia(cobertura,generalPais?.Prop_con_info_cv);resumen.parentElement.append(cobertura);
     const cd=panel(g,"Distribución de CD4 en personas en TARV","laboratorio-cd4"),info=el("div","cd4-cobertura cobertura-laboratorio");
     const proporcionCD4=filas("cd4_cobertura")[0]?.Prop_con_info_cd4,valorCD4=el("strong",null,numeric(proporcionCD4)?f(proporcionCD4,1)+"%":"—");
     valorCD4.style.color=window.colorInformacionCargaViralSVIH(proporcionCD4);
     info.append(el("span",null,"Información sobre CD4"),valorCD4);agregarReferencia(info,filaPais("cd4_cobertura")?.Prop_con_info_cd4);cd.parentElement.append(info);
-    const ordenCD4=["500 o más","350 a 499","200 a 349","<200"],dist=filas("cd4_distribucion").slice().sort((a,b)=>ordenCD4.indexOf(a.intervalo_cd4)-ordenCD4.indexOf(b.intervalo_cd4));if(!dist.length)vacio(cd);else{const bar=el("div","cd4-barra");dist.forEach((r,i)=>{const seg=el("span",r.intervalo_cd4==="<200"?"cd4-menor-200":null,f(r.porcentaje,1)+"%");seg.style.width=(numeric(r.porcentaje)?r.porcentaje:0)+"%";seg.style.background=colores[i%7];seg.title=r.intervalo_cd4+": "+f(r.n_personas)+" personas";bar.append(seg)});cd.append(bar);leyenda(cd,dist.map(r=>r.intervalo_cd4));
+    const ordenCD4=["500 o más","350 a 499","200 a 349","<200"],dist=filas("cd4_distribucion").slice().sort((a,b)=>ordenCD4.indexOf(a.intervalo_cd4)-ordenCD4.indexOf(b.intervalo_cd4));if(!(numeric(proporcionCD4)&&proporcionCD4>=50))cd.append(el("p","sin-informacion-suficiente","Sin información suficiente"));else if(!dist.length)vacio(cd);else{const bar=el("div","cd4-barra");dist.forEach((r,i)=>{const seg=el("span",r.intervalo_cd4==="<200"?"cd4-menor-200":null,f(r.porcentaje,1)+"%");seg.style.width=(numeric(r.porcentaje)?r.porcentaje:0)+"%";seg.style.background=colores[i%7];seg.title=r.intervalo_cd4+": "+f(r.n_personas)+" personas";bar.append(seg)});cd.append(bar);leyenda(cd,dist.map(r=>r.intervalo_cd4));
       const cd4Pais=t.cd4_distribucion?.find(r=>ordenJurisdiccion(r.Provincia_atencion)===0&&r.intervalo_cd4==="<200");
       agregarReferencia(cd.querySelector(".leyenda"),cd4Pais?.porcentaje,"CD4 <200 nacional");
     }

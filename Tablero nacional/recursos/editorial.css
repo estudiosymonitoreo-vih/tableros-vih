@@ -632,3 +632,27 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 .cobertura-laboratorio .referencia-nacional{margin-left:0}
 .laboratorio-cd4 .leyenda .referencia-nacional{margin:0 0 0 auto;white-space:nowrap}
 .cd4-barra .cd4-menor-200{font-size:16px;font-weight:750}
+
+.territorial .numero-indicador .referencia-nacional,
+.territorial .supresion-disponibilidad .referencia-nacional{
+  display:inline-block;margin:0 0 0 6px;white-space:nowrap;font-weight:400;letter-spacing:normal
+}
+.supresion-valor{flex:none}
+.supresion-disponibilidad{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.territorial .supresion-linea .ic-viral{margin:0}
+.tl-distribucion-cd4 .cd4-barra{margin:5px 0 0}
+.tl-distribucion-cd4 .leyenda{justify-content:flex-start;margin:4px 0}
+.tl-distribucion-cd4 .cobertura-laboratorio{margin-top:2px}
+@media(min-width:700px){
+  .territorial-laboratorio{grid-template-rows:minmax(150px,max-content) minmax(0,1fr)}
+  .territorial .tl-viral,.territorial .tl-distribucion-cd4{grid-row:1}
+  .territorial .tl-viral{grid-column:1;flex-direction:column;align-items:stretch;gap:0;border:0;padding:0}
+  .territorial .tl-viral>.rotulo{width:auto;max-width:none;font-size:17px}
+  .territorial .tl-viral>.interior{display:block;padding:0}
+  .tl-viral .supresion-linea{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0}
+  .tl-viral .supresion-linea .ic-viral{white-space:normal;font-size:12px}
+  .tl-viral .supresion-disponibilidad{grid-column:1/-1}
+  .territorial .tl-distribucion-cd4{grid-column:2}
+}
+
+.sin-informacion-suficiente{font-size:15px;line-height:1.3;font-weight:600;margin:8px 0}

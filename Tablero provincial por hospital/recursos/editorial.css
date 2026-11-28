@@ -654,3 +654,5 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
   .tl-viral .supresion-disponibilidad{grid-column:1/-1}
   .territorial .tl-distribucion-cd4{grid-column:2}
 }
+
+.sin-informacion-suficiente{font-size:15px;line-height:1.3;font-weight:600;margin:8px 0}
