@@ -619,3 +619,14 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
   .diseno-laboratorio .cobertura-laboratorio{position:static;width:auto}
   .laboratorio-cd4 .interior{padding:0}
 }
+
+/* Referencias nacionales en las solapas del tablero nacional. */
+.referencia-grafico{fill:#b3d7f2;font-size:11px;font-weight:400}
+.perfil-total strong,.tratamiento-superior .mini:first-child .numero-indicador,
+.evolucion-resumen .evolucion-total-tarv .numero-indicador{color:var(--acento)}
+.tratamiento-superior .numero-indicador .referencia-nacional,
+.evolucion-perdida .numero-indicador .referencia-nacional,
+.cobertura-laboratorio .referencia-nacional{display:inline-block;margin:0 0 0 6px;letter-spacing:normal;font-weight:400;white-space:nowrap}
+.cobertura-laboratorio .referencia-nacional{margin-left:0}
+.laboratorio-cd4 .leyenda .referencia-nacional{margin:0 0 0 auto;white-space:nowrap}
+.cd4-barra .cd4-menor-200{font-size:16px;font-weight:750}

@@ -59,7 +59,7 @@
     if (provincia !== "País" && referencias.includes(campo)) {
       const origen=contexto&&contexto.indicadores.some(c=>c.campo===campo)?contexto.filas:datos.general;
       const pais = origen.find(x=>x.Provincia_atencion==="País"), ref = document.createElement("span");
-      ref.className="referencia-nacional";ref.textContent=`${formato(pais?.[campo],1,escala,porcentaje)} nac.`;valor.append(ref);
+      ref.className="referencia-nacional";ref.textContent=`${formato(pais?.[campo],1,escala,porcentaje)} nacional`;valor.append(ref);
     }
     // La participación nacional siempre es 100%: no dibujar su curva plana.
     if (serie && !(campo === 'Proporcion_diagnosticos_2025' && provincia === 'País')) {
@@ -96,7 +96,7 @@
       cont.classList.add("supresion");
       const nacional = datos.general.find(x => x.Provincia_atencion === "País");
       const referencia = document.createElement("span"); referencia.className = "referencia-nacional";
-      referencia.textContent = `${formato(nacional?.Prop_indetectables,1,1,true)} nac.`;
+      referencia.textContent = `${formato(nacional?.Prop_indetectables,1,1,true)} nacional`;
       if (provincia !== "País") valor.append(referencia);
       const intervalo = document.createElement("div"); intervalo.className = "intervalo";
       intervalo.textContent = `IC 95%: ${formato(fila.Prop_indetect_IC95_inf,1,1,true)} – ${formato(fila.Prop_indetect_IC95_sup,1,1,true)}`;
