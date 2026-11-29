@@ -151,6 +151,10 @@ aside{overflow-y:auto;scrollbar-width:thin}
 .mapa-exportacion{align-self:flex-end;flex:none;max-width:100%;margin-top:4px;border:1px solid #8194a6;border-radius:4px;background:#fff;color:#253657;font:12px/1.3 Arial,sans-serif}
 .mapa-exportacion summary{padding:4px 7px;cursor:pointer}
 .mapa-exportacion button{display:block;width:100%;border:0;border-top:1px solid #c6d4e2;background:#fff;color:#253657;padding:4px;cursor:pointer}
+.mapa-exportacion [hidden]{display:none}
+.mapa-exportacion button[aria-pressed=true]{background:#d5e6f4;font-weight:700}
+.mapa-exportacion-partido{display:grid;gap:4px;padding:4px 7px}
+.mapa-exportacion-partido select{width:100%;min-width:0;font:inherit}
 .mapa-exportacion [role=status]:not(:empty){display:block;padding:4px}
 
 .acceso-regiones{justify-self:start;flex:none;border:1px solid #829dbb;border-radius:4px;color:#f5f7fc;padding:5px 8px;font-size:11px;text-decoration:none}

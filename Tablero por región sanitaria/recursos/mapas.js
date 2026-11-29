@@ -127,9 +127,9 @@ window.crearMapaSVIH = (() => {
     return lineas;
   }
 
-  async function exportarImagen(dibujo, titulo, leyenda, escala, rango, grafico=false) {
+  async function exportarImagen(dibujo, titulo, leyenda, escala, rango, grafico=false, anchoInstituciones=600) {
     const margen = 20, vista = dibujo.viewBox.baseVal;
-    const ancho = grafico ? Math.max(640, Math.min(3000, Math.ceil(vista.width)+2*margen)) : 640;
+    const ancho = grafico ? Math.max(640, Math.min(3000, Math.ceil(vista.width)+2*margen)) : anchoInstituciones+2*margen;
     const altoMapa = grafico ? Math.max(85,Math.min(4000,Math.round(vista.height/vista.width*(ancho-2*margen)))) : 520;
     const lienzo = document.createElement("canvas");
     const ctx = lienzo.getContext("2d");
@@ -296,37 +296,96 @@ window.crearMapaSVIH = (() => {
     agregarDescargasGraficos();
   }
 
-  function controlExportacion(host, titulo, crearImagen, resoluciones) {
+  function controlExportacion(host, titulo, crearImagen, opcionesInstituciones) {
     host.classList.add("mapa-con-descarga");
-    const menu = document.createElement("details");
+    const menu = document.createElement(opcionesInstituciones ? "details" : "div");
     menu.className = "mapa-exportacion";
-    const resumen = document.createElement("summary");
-    resumen.textContent = "Descargar imagen";
-    menu.append(resumen);
     const estado = document.createElement("span");
     estado.setAttribute("role", "status");
-    for (const escala of resoluciones) {
+    function agregarBoton(contenedor, texto) {
       const boton = document.createElement("button");
       boton.type = "button";
-      boton.textContent = escala === 1 ? "Estándar (1×)" : "Alta (3×)";
-      boton.onclick = async () => {
-        boton.disabled = true;
+      boton.textContent = texto;
+      contenedor.append(boton);
+      return boton;
+    }
+    let descargando = false;
+    async function descargar(opciones) {
+        if (descargando) return;
+        descargando = true;
         estado.textContent = "";
         try {
-          const {mapa, leyenda, rango, instituciones, totalPersonas, tratamiento} = crearImagen();
-          const tituloPng = instituciones === undefined ? titulo :
-            `${titulo} · ${fmt(instituciones)} ${instituciones === 1 ? "institución" : "instituciones"}`;
+          const {mapa, leyenda, rango, instituciones, totalPersonas, tratamiento, anchoInstituciones} = crearImagen(opciones);
+          const ambito = opciones?.territorio ? `${titulo} · ${opciones.territorio.titulo}` : titulo;
+          const tituloPng = instituciones === undefined ? ambito :
+            `${ambito} · ${fmt(instituciones)} ${instituciones === 1 ? "institución" : "instituciones"}`;
           const personas = tratamiento ?
             ` · ${fmt(totalPersonas)} ${totalPersonas === 1 ? "persona" : "personas"} con retiro de ${tratamiento}` : "";
-          await exportarImagen(mapa, tituloPng + personas, leyenda, escala, rango);
-          menu.open = false;
+          await exportarImagen(mapa, tituloPng + personas, leyenda, 3, rango, false, anchoInstituciones);
+          if (opcionesInstituciones) menu.open = false;
         } catch {
           estado.textContent = "No se pudo descargar la imagen.";
         } finally {
-          boton.disabled = false;
+          descargando = false;
         }
-      };
-      menu.append(boton);
+    }
+    if (!opcionesInstituciones) {
+      const boton = agregarBoton(menu, "Descargar imagen");
+      boton.onclick = () => descargar();
+      menu.append(estado);
+      host.append(menu);
+      return;
+    }
+    const resumen = document.createElement("summary");
+    resumen.textContent = "Descargar imagen";
+    menu.append(resumen);
+    const valores = agregarBoton(menu, "Solo valores");
+    const nombres = agregarBoton(menu, "Valores y nombres abreviados");
+    const {obtenerTerritorios, descargaCompleta = "Descargar provincia completa", completaConNombres = false} = opcionesInstituciones;
+    valores.onclick = () => descargar();
+    nombres.onclick = () => descargar({nombresVisibles:true});
+    if (obtenerTerritorios) {
+      const selectores = document.createElement("div");
+      selectores.hidden = true;
+      menu.append(selectores);
+      const provinciaCompleta = agregarBoton(selectores, descargaCompleta);
+      let nombresVisibles = false;
+      provinciaCompleta.onclick = () => descargar({nombresVisibles});
+      function elegirModo(incluirNombres) {
+        nombresVisibles = incluirNombres;
+        provinciaCompleta.hidden = incluirNombres && !completaConNombres;
+        valores.setAttribute("aria-pressed", String(!incluirNombres));
+        nombres.setAttribute("aria-pressed", String(incluirNombres));
+        if (selectores.children.length === 1) {
+          for (const {etiqueta, lugares} of obtenerTerritorios()) {
+            const etiquetaSelector = document.createElement("label");
+            etiquetaSelector.className = "mapa-exportacion-partido";
+            etiquetaSelector.textContent = etiqueta;
+            const selector = document.createElement("select");
+            selector.append(new Option(lugares.length ? "Elegí una opción" : "Sin opciones disponibles", ""));
+            lugares.forEach((lugar,i) => selector.append(new Option(lugar.nombre, String(i))));
+            selector.disabled = !lugares.length;
+            selector.onchange = () => {
+              if (selector.value === "") return;
+              const territorio = lugares[Number(selector.value)];
+              selector.value = "";
+              return descargar({nombresVisibles, territorio});
+            };
+            etiquetaSelector.append(selector);
+            selectores.append(etiquetaSelector);
+          }
+        }
+        selectores.hidden = false;
+        estado.textContent = "";
+      }
+      valores.onclick = () => elegirModo(false);
+      nombres.onclick = () => elegirModo(true);
+      menu.addEventListener("toggle", () => {
+        if (menu.open) return;
+        selectores.hidden = true;
+        valores.setAttribute("aria-pressed", "false");
+        nombres.setAttribute("aria-pressed", "false");
+      });
     }
     menu.append(estado);
     host.append(menu);
@@ -334,6 +393,38 @@ window.crearMapaSVIH = (() => {
 
   const departamentos = base.departamentos?.features || [];
   const contornosExportacion = base.jurisdicciones_exportacion?.features || [];
+  function comunasParaExportacion() {
+    // Ley 1777, art. 6. Nombres según la capa de barrios del GCBA.
+    const barriosPorComuna = [
+      "RETIRO|SAN NICOLAS|PUERTO MADERO|SAN TELMO|MONSERRAT|CONSTITUCION",
+      "RECOLETA",
+      "BALVANERA|SAN CRISTOBAL",
+      "BOCA|BARRACAS|PARQUE PATRICIOS|NUEVA POMPEYA",
+      "ALMAGRO|BOEDO",
+      "CABALLITO",
+      "FLORES|PARQUE CHACABUCO",
+      "VILLA SOLDATI|VILLA RIACHUELO|VILLA LUGANO",
+      "LINIERS|MATADEROS|PARQUE AVELLANEDA",
+      "VILLA REAL|MONTE CASTRO|VERSALLES|FLORESTA|VELEZ SARSFIELD|VILLA LURO",
+      "VILLA GRAL. MITRE|VILLA DEVOTO|VILLA DEL PARQUE|VILLA SANTA RITA",
+      "COGHLAN|SAAVEDRA|VILLA URQUIZA|VILLA PUEYRREDON",
+      "NUÑEZ|BELGRANO|COLEGIALES",
+      "PALERMO",
+      "CHACARITA|VILLA CRESPO|PATERNAL|VILLA ORTUZAR|AGRONOMIA|PARQUE CHAS"
+    ];
+    const barrios = new Map((base.barrios_caba?.features || []).map(f => [f.properties.nombre, f.geometry]));
+    return barriosPorComuna.map((grupo, i) => {
+      const localidades = grupo.split("|").flatMap(barrio => {
+        const geometria = barrios.get(barrio);
+        if (!geometria) return [];
+        return [{nombre:barrio, geometria}];
+      });
+      const coordenadas = localidades.flatMap(({geometria}) =>
+        geometria.type === "Polygon" ? [geometria.coordinates] : geometria.coordinates);
+      const nombre = `Comuna ${i + 1}`;
+      return {nombre, titulo:nombre, barrios:localidades, geometria:{type:"MultiPolygon", coordinates:coordenadas}};
+    });
+  }
   function dibujarLimitesExportados(mapa, divisiones, {antes = null, recorte, grosor = .85, trazado = divisiones.map(f => path(f.geometry)).join("")} = {}) {
     if (!trazado) return;
     const atributos = {class:"limites-exportados", d:trazado,
@@ -351,19 +442,106 @@ window.crearMapaSVIH = (() => {
   function mapaComparativoExportado(original) {
     const mapa = original.cloneNode(true);
     for (const capa of capasDetalle) mapa.querySelector(`.limites-${capa[0]}`)?.remove();
-    dibujarLimitesExportados(mapa,departamentos,{
-      antes:mapa.querySelector(".valores-provinciales"),grosor:.45
-    });
     return mapa;
   }
 
-  function mapaJurisdiccionExportado(geometria, filas, territorio, codigoRegion, cantidad, tratamiento) {
+  function nombreInstitucionExportado(nombre) {
+    const breve=String(nombre||"Institución").trim()
+      .replace(/,\s*(?:CABA|Buenos Aires|Ciudad de Buenos Aires|Región Sanitaria [IVX\d]+)$/i,"")
+      .replace(/^Hosp(?:ital|\.)?\s+(?:(?:General|Interzonal|Zonal|Gral\.?|Interz\.?|Municipal|de|Agudos)\s+)*Dr(?:a)?\.?\s+(?:Juan\s+A\.\s+)?/i,"Hosp. ")
+      .replace(/^Hospital(?:\s+(?:General|Interzonal|Zonal|de|Agudos))+\s+/i,"Hosp. ")
+      .replace(/^Hospital\s+/i,"Hosp. ").replace(/^Centro de Salud\s+/i,"C. de Salud ")
+      .replace(/\bFERNANDEZ\b/gi,"Fernández")
+      .replace(/[A-ZÁÉÍÓÚÑÜ]{4,}/g,p=>p[0]+p.slice(1).toLocaleLowerCase("es"));
+    return breve.length>25?breve.slice(0,24).trimEnd()+"…":breve;
+  }
+
+  function rotularInstitucionesExportadas(mapa, marcas, unidad, origenX, origenY, ocupados) {
+    const medidor=document.createElement("canvas").getContext("2d");
+    const libre=c=>c.x>=2&&c.y>=2&&c.x+c.w<=598&&c.y+c.h<=518&&
+      !ocupados.some(o=>c.x<o.x+o.w&&o.x<c.x+c.w&&c.y<o.y+o.h&&o.y<c.y+c.h);
+    const rotulo=(x,y,tamano,texto,negrita)=>svg("text",{
+      x:origenX+x*unidad,y:origenY+y*unidad,"text-anchor":"middle","font-family":"Arial",
+      "font-size":tamano*unidad,"font-weight":negrita?700:400,fill:"#172b40",
+      stroke:"#fff","stroke-width":1.8*unidad,"paint-order":"stroke","stroke-linejoin":"round"
+    },texto);
+    let fuera=0,ancho=600;
+    for(const marca of marcas){
+      const {x,y,cx,cy,texto,nombre}=marca;
+      medidor.font="7px Arial";
+      const wNombre=Math.ceil(medidor.measureText(nombre).width)+8;
+      medidor.font="bold 11px Arial";
+      const wValor=Math.ceil(medidor.measureText(texto).width)+8;
+      const arriba={x:x-wValor/2,y:y-20,w:wValor,h:13};
+      const abajo={x:x-wNombre/2,y:y+7,w:wNombre,h:10};
+      if(libre(arriba)&&libre(abajo)){
+        ocupados.push(arriba,abajo);
+        marca.etiquetas=[rotulo(x,y-9,11,texto,true),rotulo(x,y+15,7,nombre,false)];
+        continue;
+      }
+      const w=Math.max(wValor,wNombre),h=25;
+      let caja;
+      for(let distancia=18;distancia<=144&&!caja;distancia+=9){
+        const posiciones=[[x-w/2,y+distancia],[x-w/2,y-distancia-h],
+          [x+distancia,y-h/2],[x-distancia-w,y-h/2],[x+distancia,y+distancia],
+          [x-distancia-w,y+distancia],[x+distancia,y-distancia-h],[x-distancia-w,y-distancia-h]];
+        caja=posiciones.map(([x,y])=>({x,y,w,h})).find(libre);
+      }
+      if(!caja){
+        caja={x:610+Math.floor(fuera/19)*260,y:8+(fuera%19)*27,w,h};
+        fuera++;
+        ancho=Math.max(ancho,caja.x+260);
+      }
+      ocupados.push(caja);
+      const hastaX=Math.max(caja.x,Math.min(x,caja.x+caja.w)),hastaY=Math.max(caja.y,Math.min(y,caja.y+caja.h));
+      mapa.append(svg("line",{x1:cx,y1:cy,x2:origenX+hastaX*unidad,y2:origenY+hastaY*unidad,
+        stroke:"#63788c","stroke-width":".55","vector-effect":"non-scaling-stroke"}));
+      marca.etiquetas=[rotulo(caja.x+w/2,caja.y+10,11,texto,true),rotulo(caja.x+w/2,caja.y+20,7,nombre,false)];
+    }
+    if(ancho>600)mapa.setAttribute("viewBox",[origenX,origenY,ancho*unidad,520*unidad].join(" "));
+    return ancho;
+  }
+
+  function rotularBarriosExportados(mapa, barrios, unidad, origenX, origenY, ocupados, cruza) {
+    const medidor = document.createElement("canvas").getContext("2d");
+    medidor.font = "10px Arial";
+    const plano = punto => {
+      const [x,y] = project(punto);
+      return [(x-origenX)/unidad,(y-origenY)/unidad];
+    };
+    for (const {nombre, geometria} of barrios) {
+      const poligonos = geometria.type === "Polygon" ? [geometria.coordinates] : geometria.coordinates;
+      const barrio = {type:"MultiPolygon", coordinates:poligonos.map(p => p.map(a => a.map(plano)))};
+      const puntos = coordenadas(barrio);
+      const xs = puntos.map(p => p[0]), ys = puntos.map(p => p[1]);
+      const izq = Math.min(...xs), der = Math.max(...xs), sup = Math.min(...ys), inf = Math.max(...ys);
+      const cx = (izq+der)/2, cy = (sup+inf)/2;
+      const texto = nombre.toLocaleLowerCase("es").replace(/(^| )(?!del\b)(\p{L})/gu, (_, espacio, letra) => espacio+letra.toUpperCase());
+      const w = Math.ceil(medidor.measureText(texto).width)+4, h = 13;
+      const candidatos = [];
+      for (let i=1;i<12;i++) for (let j=1;j<12;j++) {
+        const x = izq+(der-izq)*i/12, y = sup+(inf-sup)*j/12;
+        candidatos.push({x:x-w/2,y:y-h/2,w,h,distancia:(x-cx)**2+(y-cy)**2});
+      }
+      candidatos.sort((a,b) => a.distancia-b.distancia);
+      const caja = candidatos.find(c => c.x>=2 && c.y>=2 && c.x+w<=598 && c.y+h<=518 &&
+        contienePunto(barrio,[c.x+w/2,c.y+h/2]) && !ocupados.some(o => cruza(c,o)));
+      if (!caja) continue;
+      ocupados.push(caja);
+      mapa.append(svg("text", {x:origenX+(caja.x+w/2)*unidad,y:origenY+(caja.y+10)*unidad,
+        "text-anchor":"middle","font-family":"Arial","font-size":10*unidad,fill:"#747d85",
+        stroke:"#f5f5ee","stroke-width":1.5*unidad,"paint-order":"stroke"},texto));
+    }
+  }
+
+  function mapaJurisdiccionExportado(geometria, filas, territorio, codigoRegion, cantidad, tratamiento, nombre, {nombresVisibles = false, territorio: recorte} = {}) {
     const jurisdiccion = normalizar(territorio);
+    codigoRegion = recorte?.codigoRegion || codigoRegion;
     // El perímetro y las divisiones internas salen de la misma capa del IGN.
     const contorno = contornosExportacion.find(f => codigoRegion ?
       normalizar(f.properties.region) === codigoRegion :
       normalizar(f.properties.provincia) === jurisdiccion);
-    geometria = contorno?.geometry || geometria;
+    geometria = recorte?.geometria || contorno?.geometry || geometria;
     const vertices = coordenadas(geometria).map(project);
     const xs = vertices.map(p => p[0]), ys = vertices.map(p => p[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -374,19 +552,22 @@ window.crearMapaSVIH = (() => {
     const mapa = svg("svg", {viewBox:`${origenX} ${origenY} ${600 * unidad} ${520 * unidad}`});
     mapa.append(svg("path", {d:path(geometria), fill:"#f5f5ee", stroke:"#52677e",
       "stroke-width":"1.2", "vector-effect":"non-scaling-stroke", "fill-rule":"evenodd"}));
-    const divisiones = departamentos.filter(f => codigoRegion ?
+    const divisiones = recorte && !codigoRegion ? [] : departamentos.filter(f => codigoRegion ?
       normalizar(f.properties.region) === codigoRegion :
       normalizar(f.properties.provincia) === jurisdiccion);
     dibujarLimitesExportados(mapa,divisiones,{recorte:geometria,
-      trazado:jurisdiccion===claveCaba?limitesInternosCaba()||undefined:undefined});
+      trazado:!recorte&&jurisdiccion===claveCaba?limitesInternosCaba()||undefined:undefined});
     const puntos = filas.filter(fila => contienePunto(geometria,[fila.Longitud,fila.Latitud]));
     const marcas = puntos.map(fila => {
       const [cx, cy] = project([fila.Longitud, fila.Latitud]);
-      return {x:(cx-origenX)/unidad, y:(cy-origenY)/unidad, texto:fmt(fila[cantidad]), cx, cy};
+      return {x:(cx-origenX)/unidad, y:(cy-origenY)/unidad, texto:fmt(fila[cantidad]),
+        nombre:nombreInstitucionExportado(fila[nombre]), cx, cy};
     });
-    const ocupados = marcas.map(({x,y}) => ({x:x-5,y:y-5,w:10,h:10}));
+    const margen = nombresVisibles ? 6 : 5;
+    const ocupados = marcas.map(({x,y}) => ({x:x-margen,y:y-margen,w:2*margen,h:2*margen}));
+    const anchoInstituciones=nombresVisibles?rotularInstitucionesExportadas(mapa,marcas,unidad,origenX,origenY,ocupados):undefined;
     const cruza = (a,b) => a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
-    for (const marca of marcas) {
+    for (const marca of nombresVisibles?[]:marcas) {
       const {x,y,texto,cx,cy} = marca;
       const w = texto.length * 7 + 4, h = 14;
       let caja;
@@ -406,12 +587,13 @@ window.crearMapaSVIH = (() => {
         mapa.append(svg("line",{x1:cx,y1:cy,x2:origenX+xLinea*unidad,y2:origenY+yLinea*unidad,
           stroke:"#63788c","stroke-width":".7","vector-effect":"non-scaling-stroke"}));
     }
+    if (recorte?.barrios?.length) rotularBarriosExportados(mapa,recorte.barrios,unidad,origenX,origenY,ocupados,cruza);
     for (const {cx,cy} of marcas)
       mapa.append(svg("circle", {cx, cy, r:4.4*unidad, fill:"#1961c9", stroke:"#fff",
         "stroke-width":".7", "vector-effect":"non-scaling-stroke"}));
-    for (const {etiqueta} of marcas) mapa.append(etiqueta);
+    for (const {etiqueta,etiquetas} of marcas) mapa.append(...(etiquetas||[etiqueta]));
     const leyenda = [marcas.length ?
-      "● Institución · la etiqueta indica la cantidad de personas" :
+      (nombresVisibles?"● Institución · cantidad de personas y nombre abreviado":"● Institución · la etiqueta indica la cantidad de personas") :
       "Sin instituciones con ubicación válida en la jurisdicción.",
       "Fuente: SVIH / SISA · Cartografía: Natural Earth, IGN y GCBA"];
     if (divisiones.length) {
@@ -420,7 +602,7 @@ window.crearMapaSVIH = (() => {
       leyenda.splice(1,0,"Límites internos: " + tipo);
     }
     if(tratamiento)leyenda.push("Total de personas: suma de las instituciones representadas.");
-    return {mapa, leyenda, instituciones:marcas.length,
+    return {mapa, leyenda, anchoInstituciones, instituciones:marcas.length,
       totalPersonas:puntos.reduce((total,fila)=>total+fila[cantidad],0), tratamiento};
   }
 
@@ -514,8 +696,8 @@ window.crearMapaSVIH = (() => {
       const leyenda=document.createElement("div");leyenda.className=genero?"leyenda-genero-mapa":"escala-mapa";const a=document.createElement("span"),b=document.createElement("span"),grad=document.createElement("i");a.textContent=formato(min);b.textContent=formato(max);if(genero)leyenda.textContent=leyendaGenero();else leyenda.append(a,grad,b);superposicion.append(leyenda);
       if(tituloExportacion)controlExportacion(superposicion,tituloExportacion,()=>({mapa:mapaComparativoExportado(s),
         leyenda:[genero?leyendaGenero():`Total país: ${(nacionalInsuficiente?window.SVIH_DATOS_INSUFICIENTES:formato(nacional))} · Gris claro: sin datos`,
-          "Límites internos: comunas, partidos y departamentos", "Fuente: SVIH / SISA · Cartografía: Natural Earth, IGN y GCBA"],
-        rango:!genero&&valores.length?[formato(min),formato(max),min===max]:null}),[1,3]);
+          "Fuente: SVIH / SISA · Cartografía: Natural Earth, IGN y GCBA"],
+        rango:!genero&&valores.length?[formato(min),formato(max),min===max]:null}));
       caja.append(superposicion);
     }
   };
@@ -576,7 +758,7 @@ window.crearMapaSVIH = (() => {
       leyenda:[porGenero?leyendaGenero():mostrarProvincial?`Total provincia de Buenos Aires: ${(provincialInsuficiente?window.SVIH_DATOS_INSUFICIENTES:formato(provincial))} · Gris claro: sin datos`:'Gris claro: sin datos',
         'Fuente: SVIH / SISA · Límites sanitarios a partir de cartografía IGN'],
       rango:!porGenero&&valores.length?[formato(min),formato(max),min===max]:null
-    }),[1,3]);
+    }));
     caja.append(controles);
   };
   return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento} = {}) {
@@ -758,9 +940,36 @@ window.crearMapaSVIH = (() => {
     const codigoRegion = normalizar(seleccion).match(/^region sanitaria ([ivx]+)$/)?.[1];
     const territorio = provinciaSeleccionada || base.regiones_sanitarias?.features.find(f =>
       codigoRegion && normalizar(f.properties.region) === codigoRegion);
-    if(tituloExportacion && territorio)
-      controlExportacion(host,tituloExportacion,() =>
-        mapaJurisdiccionExportado(territorio.geometry,validos,seleccion,codigoRegion,cantidad,tratamiento),[3]);
+    if(tituloExportacion && territorio) {
+      const jurisdiccion = normalizar(seleccion);
+      const esBuenosAires = jurisdiccion === "buenos aires";
+      const esCaba = jurisdiccion === claveCaba;
+      const obtenerTerritorios = provinciaSeleccionada ? () => {
+        const tieneInstituciones = lugar => validos.some(fila =>
+          contienePunto(lugar.geometria, [fila.Longitud, fila.Latitud]));
+        if (esCaba) return [{etiqueta:"Comuna", lugares:comunasParaExportacion().filter(tieneInstituciones)}];
+        const tipo = esBuenosAires ? "Partido" : "Departamento";
+        const divisiones = departamentos
+          .filter(f => normalizar(f.properties.provincia) === jurisdiccion)
+          .map(f => ({nombre:f.properties.nombre, titulo:`${tipo} de ${f.properties.nombre}`, geometria:f.geometry}))
+          .filter(tieneInstituciones)
+          .sort((a,b) => a.nombre.localeCompare(b.nombre, "es"));
+        const grupos = [{etiqueta:tipo, lugares:divisiones}];
+        if (!esBuenosAires) return grupos;
+        const ordenRegiones = "i ii iii iv v vi vii viii ix x xi xii".split(" ");
+        const regiones = contornosExportacion.filter(f => f.properties.region).map(f => {
+          const codigoRegion = normalizar(f.properties.region);
+          const nombre = `Región Sanitaria ${f.properties.region}`;
+          return {nombre, titulo:nombre, codigoRegion, geometria:f.geometry};
+        }).sort((a,b) => ordenRegiones.indexOf(a.codigoRegion) - ordenRegiones.indexOf(b.codigoRegion));
+        grupos.push({etiqueta:"Región sanitaria", lugares:regiones});
+        return grupos;
+      } : undefined;
+      controlExportacion(host,tituloExportacion,opciones =>
+        mapaJurisdiccionExportado(territorio.geometry,validos,seleccion,codigoRegion,cantidad,tratamiento,nombre,opciones),
+        {obtenerTerritorios, completaConNombres:!esBuenosAires,
+          descargaCompleta:esCaba ? "Descargar ciudad completa" : undefined});
+    }
     else if (tituloExportacion && normalizar(seleccion)==="pais") {
       host.classList.add("mapa-con-descarga");
       const ayuda = document.createElement("p");
