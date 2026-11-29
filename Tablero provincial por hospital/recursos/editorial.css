@@ -546,6 +546,9 @@ main[data-vista="definiciones"] .version-tablero .version-aa{display:inline}
 .encabezado-texto{display:flex;flex-direction:column;min-width:0;gap:3px;text-align:left}
 header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 .subtitulo-tarv{font-size:.64em;font-weight:550;letter-spacing:0}
+.territorial[data-vista="general"] #titulo-vista{align-items:baseline;gap:8px;flex-wrap:wrap}
+.tarjetas [data-campo="N_VIH_seguimiento_2026"]>.etiqueta{font-size:13px!important;line-height:1.2}
+.territorial .tg-seguimiento>.rotulo{line-height:1.2}
 .tarjetas [data-campo=N_TARV]>.etiqueta,.tg-kpis>.territorial-tarjeta:first-child>.rotulo{display:none}
 .tabla-acciones{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .tabla-acciones>.ver-completo{margin:0}

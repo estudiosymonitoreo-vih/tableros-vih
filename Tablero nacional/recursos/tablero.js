@@ -30,7 +30,7 @@
     ["N_instituciones_disp_TARV", "Instituciones que dispensan TARV"],
     ["dispensa_TARV_2026", "Al menos una dispensa este año"],
     ["Anio_1er_TARV_2026", "Primera dispensa registrada este año"],
-    ["N_VIH_seguimiento_2026", "Alguna prestación en 2026"],
+    ["N_VIH_seguimiento_2026", "Personas con VIH con alguna prestación en 2026"],
     ["Porc_en_TARV", "Por provincia de atención", 1, 1, true],
     ["Prop_residentes", "Por provincia de residencia", 1, 1, true]
   ];

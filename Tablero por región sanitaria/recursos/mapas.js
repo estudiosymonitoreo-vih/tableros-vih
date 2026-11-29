@@ -44,12 +44,34 @@ window.crearMapaSVIH = (() => {
   // Límites públicos en gris, detrás de los puntos y textos. Se dibuja solo lo visible.
   const capasDetalle=[['departamentos',12,.55],['barrios_caba',.45,.6],['localidades_ba',.8,.5]];
   const cacheDetalle={};
-  function crearDetalleCartografico(mapa,antes=null){
+  const claveCaba="ciudad de buenos aires", anchoDetalleCaba=.7;
+  let callesLimiteBarrios;
+  function limitesInternosCaba(){
+    if(callesLimiteBarrios!==undefined)return callesLimiteBarrios;
+    const aristas=new Map();
+    for(const {geometry} of base.barrios_caba?.features||[]){
+      const poligonos=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;
+      for(const poligono of poligonos)for(const anillo of poligono)for(let i=1;i<anillo.length;i++){
+        const extremos=[anillo[i-1],anillo[i]];
+        const clave=extremos.map(p=>p.map(v=>v.toFixed(6)).join(',')).sort().join(';');
+        const arista=aristas.get(clave);
+        if(arista)arista.compartida=true;else aristas.set(clave,{extremos,compartida:false});
+      }
+    }
+    callesLimiteBarrios=[...aristas.values()].filter(a=>a.compartida)
+      .map(({extremos})=>extremos.map((p,i)=>(i?'L':'M')+project(p).join(' ')).join('')).join('');
+    return callesLimiteBarrios;
+  }
+  function crearDetalleCartografico(mapa,antes=null,detalleCaba=false){
     const capas=capasDetalle.map(([nombre,umbral,grosor])=>{const g=svg('g',{class:'limites-'+nombre,fill:'none',stroke:'#8d9298','stroke-opacity':.65,'pointer-events':'none'});mapa.insertBefore(g,antes);return{nombre,umbral,grosor,g,clave:''}});
     return vista=>capas.forEach(c=>{
-      if(vista.w>c.umbral){c.g.style.display='none';return}c.g.style.display='';
+      if(vista.w>(detalleCaba&&c.nombre==="barrios_caba"?anchoDetalleCaba:c.umbral)){c.g.style.display='none';return}c.g.style.display='';
+      if(detalleCaba&&c.nombre==='barrios_caba'){
+        if(!c.g.firstChild)c.g.append(svg('path',{d:limitesInternosCaba(),'stroke-width':c.grosor,'vector-effect':'non-scaling-stroke'}));
+        return;
+      }
       if(!cacheDetalle[c.nombre])cacheDetalle[c.nombre]=(base[c.nombre]?.features||[]).map((f,i)=>{const p=coordenadas(f.geometry).map(project),xs=p.map(p=>p[0]),ys=p.map(p=>p[1]);return{i,geometry:f.geometry,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}});
-      const visibles=cacheDetalle[c.nombre].filter(f=>f.b[0]<=vista.x+vista.w&&f.b[2]>=vista.x&&f.b[1]<=vista.y+vista.h&&f.b[3]>=vista.y),clave=visibles.map(f=>f.i).join(',');
+      const visibles=cacheDetalle[c.nombre].filter(f=>(!detalleCaba||c.nombre!=='departamentos'||vista.w>anchoDetalleCaba||normalizar(base.departamentos.features[f.i].properties.provincia)!==claveCaba)&&f.b[0]<=vista.x+vista.w&&f.b[2]>=vista.x&&f.b[1]<=vista.y+vista.h&&f.b[3]>=vista.y),clave=visibles.map(f=>f.i).join(',');
       if(c.clave===clave)return;c.clave=clave;c.g.replaceChildren(...visibles.map(f=>{if(!f.d)f.d=path(f.geometry);return svg('path',{d:f.d,'stroke-width':c.grosor,'vector-effect':'non-scaling-stroke'})}));
     });
   }
@@ -312,9 +334,9 @@ window.crearMapaSVIH = (() => {
 
   const departamentos = base.departamentos?.features || [];
   const contornosExportacion = base.jurisdicciones_exportacion?.features || [];
-  function dibujarLimitesExportados(mapa, divisiones, {antes = null, recorte, grosor = .85} = {}) {
-    if (!divisiones.length) return;
-    const atributos = {class:"limites-exportados", d:divisiones.map(f => path(f.geometry)).join(""),
+  function dibujarLimitesExportados(mapa, divisiones, {antes = null, recorte, grosor = .85, trazado = divisiones.map(f => path(f.geometry)).join("")} = {}) {
+    if (!trazado) return;
+    const atributos = {class:"limites-exportados", d:trazado,
       fill:"none", stroke:"#9ca7b2", "stroke-width":grosor,
       "vector-effect":"non-scaling-stroke"};
     if (recorte) {
@@ -355,7 +377,8 @@ window.crearMapaSVIH = (() => {
     const divisiones = departamentos.filter(f => codigoRegion ?
       normalizar(f.properties.region) === codigoRegion :
       normalizar(f.properties.provincia) === jurisdiccion);
-    dibujarLimitesExportados(mapa,divisiones,{recorte:geometria});
+    dibujarLimitesExportados(mapa,divisiones,{recorte:geometria,
+      trazado:jurisdiccion===claveCaba?limitesInternosCaba()||undefined:undefined});
     const puntos = filas.filter(fila => contienePunto(geometria,[fila.Longitud,fila.Latitud]));
     const marcas = puntos.map(fila => {
       const [cx, cy] = project([fila.Longitud, fila.Latitud]);
@@ -556,7 +579,7 @@ window.crearMapaSVIH = (() => {
     }),[1,3]);
     caja.append(controles);
   };
-  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, tituloExportacion, tratamiento} = {}) {
+  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento} = {}) {
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const validos = datos.filter(r => Number.isFinite(r.Latitud) && Number.isFinite(r.Longitud) &&
@@ -577,7 +600,7 @@ window.crearMapaSVIH = (() => {
       const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
       let fw=Math.max(.7,Math.max(...xs)-Math.min(...xs))*1.25,fh=Math.max(.7,Math.max(...ys)-Math.min(...ys))*1.25;
       const aspecto=width()/height();if(fw/fh<aspecto)fw=fh*aspecto;else fh=fw/aspecto;
-      zoom=Math.max(1,Math.min(zoomMaximo,inicial.w/fw));vista={x:cx-inicial.w/zoom/2,y:cy-inicial.h/zoom/2,w:inicial.w/zoom,h:inicial.h/zoom};
+      zoom=Math.max(1,Math.min(zoomMaximo,normalizar(seleccion)==="ciudad de buenos aires"&&Number.isFinite(zoomCaba)?zoomCaba:inicial.w/fw));vista={x:cx-inicial.w/zoom/2,y:cy-inicial.h/zoom/2,w:inicial.w/zoom,h:inicial.h/zoom};
       frame.dataset.foco=seleccion;
     }
     const tierra = svg("g", {class: "tierra-vecina"});
@@ -586,7 +609,25 @@ window.crearMapaSVIH = (() => {
     provincias.forEach(p => division.append(svg("path", {d: p, fill: "#f5f5ee", stroke: "#7c8586", "stroke-width": ".8", "vector-effect": "non-scaling-stroke", "fill-rule": "evenodd"})));
     const puntos = svg("g", {class: "puntos-instituciones"}), nombres = svg("g", {class: "nombres-instituciones", "pointer-events": "none"}), agrupados=svg('g',{class:'burbujas-provincias'});
     map.append(tierra, division, puntos, nombres, agrupados);
-    const actualizarLimites=crearDetalleCartografico(map,puntos);
+    const actualizarLimites=crearDetalleCartografico(map,puntos,true);
+    const detalladas=['buenos aires',claveCaba].flatMap(clave=>{
+      const i=base.provincias.features.findIndex(f=>normalizar(f.id)===clave);
+      const detalle=contornosExportacion.find(f=>normalizar(f.properties.provincia)===clave);
+      return i>=0&&detalle?[{i,detalle,nodo:division.children[i],clave,d:null}]:[];
+    });
+    const centroCaba=project([-58.43,-34.62]);
+    let mostrandoDetalleCaba=false;
+    function actualizarContornoCaba(){
+      const [x,y]=centroCaba;
+      const mostrar=detalladas.length===2&&vista.w<=anchoDetalleCaba&&x>=vista.x-.25&&x<=vista.x+vista.w+.25&&y>=vista.y-.25&&y<=vista.y+vista.h+.25;
+      if(mostrar===mostrandoDetalleCaba)return;
+      mostrandoDetalleCaba=mostrar;
+      for(const f of detalladas){
+        if(mostrar&&!f.d)f.d=path(f.detalle.geometry);
+        f.nodo.setAttribute('d',mostrar?f.d:provincias[f.i]);
+        f.nodo.setAttribute('stroke',mostrar&&f.clave==='buenos aires'?'none':'#7c8586');
+      }
+    }
     const popup = document.createElement("div"); popup.className = "mapa-detalle"; popup.hidden = true; frame.append(popup);
     const tooltip=document.createElement('div');tooltip.className='mapa-tooltip';tooltip.id='mapa-tooltip-'+(++contadorMapas);tooltip.setAttribute('role','tooltip');tooltip.hidden=true;frame.append(tooltip);
     function ubicarTooltip(clientX,clientY){
@@ -649,6 +690,7 @@ window.crearMapaSVIH = (() => {
     const credito = document.createElement("small"); credito.className = "mapa-creditos"; credito.textContent = "Natural Earth · IGN · GCBA";
     function pintar() {
       map.setAttribute("viewBox", `${vista.x} ${vista.y} ${vista.w} ${vista.h}`);
+      actualizarContornoCaba();
       actualizarLimites(vista);
       const unidad = vista.w / width(), ocupados = [];
       const agrupar=zoom<=1.2;

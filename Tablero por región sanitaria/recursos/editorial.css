@@ -546,6 +546,9 @@ main[data-vista="definiciones"] .version-tablero .version-aa{display:inline}
 .encabezado-texto{display:flex;flex-direction:column;min-width:0;gap:3px;text-align:left}
 header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 .subtitulo-tarv{font-size:.64em;font-weight:550;letter-spacing:0}
+.territorial[data-vista="general"] #titulo-vista{align-items:baseline;gap:8px;flex-wrap:wrap}
+.tarjetas [data-campo="N_VIH_seguimiento_2026"]>.etiqueta{font-size:13px!important;line-height:1.2}
+.territorial .tg-seguimiento>.rotulo{line-height:1.2}
 .tarjetas [data-campo=N_TARV]>.etiqueta,.tg-kpis>.territorial-tarjeta:first-child>.rotulo{display:none}
 .tabla-acciones{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 .tabla-acciones>.ver-completo{margin:0}
@@ -683,4 +686,14 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
   .tg-columna-territorial .tg-localidades{max-height:320px}
   .territorial .tp-mapa{height:466px}
   .territorial .tp-mapa-pep .mapa-interactivo{height:420px}
+}
+
+.diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa),
+.diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa)>.rotulo{border-top:0}
+.diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa)>.rotulo{
+  min-height:0;height:auto;padding:0 0 5px;line-height:1.2
+}
+@media(min-width:700px){
+  .diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa){margin-top:-14px}
+  .diseno-profilaxis.es-pep .profilaxis-anual{margin-top:0}
 }

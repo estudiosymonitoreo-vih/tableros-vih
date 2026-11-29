@@ -32,7 +32,7 @@ window.SVIH_ETIQUETAS_INDICADORES = Object.freeze({
   Prop_genero_tarv: "% de personas en TARV por género",
   Prop_TARV_hasta_24: "% de personas en TARV de hasta 24 años",
   Prop_TARV_55_mas: "% de personas en TARV de 55 años o más",
-  N_VIH_seguimiento_2026: "Alguna prestación en 2026",
+  N_VIH_seguimiento_2026: "Personas con VIH con alguna prestación en 2026",
   Prom_CV_2026: "Promedio de cargas virales / persona 2026",
   Prom_CD4_2026: "Promedio de CD4 / persona 2026",
   Prop_DTG_tto: "% de personas > 14 años en tratamiento con Dolutegravir (DTG)",
