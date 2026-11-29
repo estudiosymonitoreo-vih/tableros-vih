@@ -556,7 +556,7 @@ window.crearMapaSVIH = (() => {
     }),[1,3]);
     caja.append(controles);
   };
-  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, tituloExportacion, tratamiento} = {}) {
+  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento} = {}) {
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const validos = datos.filter(r => Number.isFinite(r.Latitud) && Number.isFinite(r.Longitud) &&
@@ -577,7 +577,7 @@ window.crearMapaSVIH = (() => {
       const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
       let fw=Math.max(.7,Math.max(...xs)-Math.min(...xs))*1.25,fh=Math.max(.7,Math.max(...ys)-Math.min(...ys))*1.25;
       const aspecto=width()/height();if(fw/fh<aspecto)fw=fh*aspecto;else fh=fw/aspecto;
-      zoom=Math.max(1,Math.min(zoomMaximo,inicial.w/fw));vista={x:cx-inicial.w/zoom/2,y:cy-inicial.h/zoom/2,w:inicial.w/zoom,h:inicial.h/zoom};
+      zoom=Math.max(1,Math.min(zoomMaximo,normalizar(seleccion)==="ciudad de buenos aires"&&Number.isFinite(zoomCaba)?zoomCaba:inicial.w/fw));vista={x:cx-inicial.w/zoom/2,y:cy-inicial.h/zoom/2,w:inicial.w/zoom,h:inicial.h/zoom};
       frame.dataset.foco=seleccion;
     }
     const tierra = svg("g", {class: "tierra-vecina"});

@@ -684,3 +684,13 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
   .territorial .tp-mapa{height:466px}
   .territorial .tp-mapa-pep .mapa-interactivo{height:420px}
 }
+
+.diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa),
+.diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa)>.rotulo{border-top:0}
+.diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa)>.rotulo{
+  min-height:0;height:auto;padding:0 0 5px;line-height:1.2
+}
+@media(min-width:700px){
+  .diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa){margin-top:-14px}
+  .diseno-profilaxis.es-pep .profilaxis-anual{margin-top:0}
+}
