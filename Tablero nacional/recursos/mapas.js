@@ -44,7 +44,7 @@ window.crearMapaSVIH = (() => {
   // Límites públicos en gris, detrás de los puntos y textos. Se dibuja solo lo visible.
   const capasDetalle=[['departamentos',12,.55],['barrios_caba',.45,.6],['localidades_ba',.8,.5]];
   const cacheDetalle={};
-  const claveCaba="ciudad de buenos aires";
+  const claveCaba="ciudad de buenos aires", anchoDetalleCaba=.7;
   let callesLimiteBarrios;
   function limitesInternosCaba(){
     if(callesLimiteBarrios!==undefined)return callesLimiteBarrios;
@@ -65,13 +65,13 @@ window.crearMapaSVIH = (() => {
   function crearDetalleCartografico(mapa,antes=null,detalleCaba=false){
     const capas=capasDetalle.map(([nombre,umbral,grosor])=>{const g=svg('g',{class:'limites-'+nombre,fill:'none',stroke:'#8d9298','stroke-opacity':.65,'pointer-events':'none'});mapa.insertBefore(g,antes);return{nombre,umbral,grosor,g,clave:''}});
     return vista=>capas.forEach(c=>{
-      if(vista.w>c.umbral){c.g.style.display='none';return}c.g.style.display='';
+      if(vista.w>(detalleCaba&&c.nombre==="barrios_caba"?anchoDetalleCaba:c.umbral)){c.g.style.display='none';return}c.g.style.display='';
       if(detalleCaba&&c.nombre==='barrios_caba'){
         if(!c.g.firstChild)c.g.append(svg('path',{d:limitesInternosCaba(),'stroke-width':c.grosor,'vector-effect':'non-scaling-stroke'}));
         return;
       }
       if(!cacheDetalle[c.nombre])cacheDetalle[c.nombre]=(base[c.nombre]?.features||[]).map((f,i)=>{const p=coordenadas(f.geometry).map(project),xs=p.map(p=>p[0]),ys=p.map(p=>p[1]);return{i,geometry:f.geometry,b:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}});
-      const visibles=cacheDetalle[c.nombre].filter(f=>(!detalleCaba||c.nombre!=='departamentos'||vista.w>.45||normalizar(base.departamentos.features[f.i].properties.provincia)!==claveCaba)&&f.b[0]<=vista.x+vista.w&&f.b[2]>=vista.x&&f.b[1]<=vista.y+vista.h&&f.b[3]>=vista.y),clave=visibles.map(f=>f.i).join(',');
+      const visibles=cacheDetalle[c.nombre].filter(f=>(!detalleCaba||c.nombre!=='departamentos'||vista.w>anchoDetalleCaba||normalizar(base.departamentos.features[f.i].properties.provincia)!==claveCaba)&&f.b[0]<=vista.x+vista.w&&f.b[2]>=vista.x&&f.b[1]<=vista.y+vista.h&&f.b[3]>=vista.y),clave=visibles.map(f=>f.i).join(',');
       if(c.clave===clave)return;c.clave=clave;c.g.replaceChildren(...visibles.map(f=>{if(!f.d)f.d=path(f.geometry);return svg('path',{d:f.d,'stroke-width':c.grosor,'vector-effect':'non-scaling-stroke'})}));
     });
   }
@@ -619,7 +619,7 @@ window.crearMapaSVIH = (() => {
     let mostrandoDetalleCaba=false;
     function actualizarContornoCaba(){
       const [x,y]=centroCaba;
-      const mostrar=detalladas.length===2&&vista.w<=.45&&x>=vista.x-.25&&x<=vista.x+vista.w+.25&&y>=vista.y-.25&&y<=vista.y+vista.h+.25;
+      const mostrar=detalladas.length===2&&vista.w<=anchoDetalleCaba&&x>=vista.x-.25&&x<=vista.x+vista.w+.25&&y>=vista.y-.25&&y<=vista.y+vista.h+.25;
       if(mostrar===mostrandoDetalleCaba)return;
       mostrandoDetalleCaba=mostrar;
       for(const f of detalladas){
