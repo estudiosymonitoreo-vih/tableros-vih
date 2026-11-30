@@ -807,7 +807,7 @@
   }
   const titulos={perfil:"Perfil de las personas con VIH que están en TARV",tratamiento:"Características del TARV",evolucion:"Evolución del TARV",laboratorio:"Carga viral y CD4",prep:"Personas en PrEP",pep:"Profilaxis post exposición",comparativo:"Comparativo por provincia",historico:"Evolución indicadores y comparador interjurisdiccional",definiciones:"Definición de indicadores"};
   function mostrar(){
-    main.dataset.vista=activa;document.querySelector(".barra").hidden=["historico","comparativo","definiciones"].includes(activa);const paisOption=$("provincia").querySelector('option[value="País"]');if(paisOption)paisOption.textContent=activa==="historico"?"Jurisdicción: todas":"País";
+    main.dataset.vista=activa;
     home.hidden=activa!=="general";otras.hidden=activa==="general";nav.querySelectorAll("a").forEach(a=>{a.classList.toggle("activo",a.dataset.pagina===activa);if(a.dataset.pagina===activa)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
     if(activa==="general"){otras.replaceChildren();window.ajustarRotulosSVIH?.();return;}otras.replaceChildren(el("h2","titulo-pagina",titulos[activa]));
     if(activa==="perfil")perfil(otras);if(activa==="tratamiento")tratamiento(otras);if(activa==="evolucion")evolucion(otras);if(activa==="laboratorio")laboratorio(otras);if(activa==="prep"||activa==="pep")profilaxis(otras,activa);

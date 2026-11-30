@@ -160,6 +160,12 @@ aside{overflow-y:auto;scrollbar-width:thin}
 .acceso-regiones{justify-self:start;flex:none;border:1px solid #829dbb;border-radius:4px;color:#f5f7fc;padding:5px 8px;font-size:11px;text-decoration:none}
 .acceso-regiones:hover,.acceso-regiones:focus-visible{background:#40577a}
 .acceso-regiones[hidden]{display:none}
+main>.barra.barra-nacional{display:flex;left:28px;right:28px;top:137px}
+main>.barra.barra-nacional>#fecha{position:static;margin:0 0 0 auto;text-align:right}
+main:is([data-vista=comparativo],[data-vista=historico],[data-vista=definiciones])>.barra-nacional>
+  :is(label,select,#restablecer,#acceso-regiones-sanitarias),
+main[data-vista=definiciones]>.barra-nacional>#acceso-provincial{display:none}
+@media(max-width:699px){main>.barra.barra-nacional{position:relative;inset:auto}}
 @media(min-width:700px){.territorial .filtros-territoriales:has(.acceso-regiones:not([hidden])){right:168px;grid-template-columns:340px minmax(0,1fr) auto}}
 .territorial .filtros-territoriales:has(.acceso-regiones:not([hidden])){flex-wrap:wrap}
 .mapa-exportacion-ayuda{flex:none;margin:5px 0 0;color:#d6e5f8;font-size:11px;line-height:1.3}
