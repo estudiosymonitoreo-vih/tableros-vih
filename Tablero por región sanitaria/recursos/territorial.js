@@ -54,16 +54,16 @@
   let activa='general',indicador='N_TARV',seleccionComparador=null,seleccionRegiones=null;
   const ordenComparadores={instituciones:'valor',regiones:'valor'};
   const tarjeta=(host,titulo,valor,pct=false,cl='')=>{const p=panel(host,titulo,'territorial-tarjeta '+cl);p.append(el('div','numero-indicador',f(valor,pct?1:0)+(pct&&numeric(valor)?'%':'')));return p};
-  function supresion(host,umbralChico=false){const r=actual(),cobertura=el('b',null,f(r.Prop_con_info_cv,1)+(numeric(r.Prop_con_info_cv)?'%':''));cobertura.style.color=window.colorInformacionCargaViralSVIH(r.Prop_con_info_cv);const p=panel(host,'Carga viral indetectable','territorial-supresion');const rotulo=p.parentElement.querySelector('.rotulo'),texto=el('span',null,'Carga viral indetectable');texto.append(el('span',umbralChico?'umbral-indetectable':null,'\u00a0(<50)'));rotulo.replaceChildren(texto);const line=el('div','supresion-linea');const ref=referenciaTerritorial(),valor=el('div','supresion-valor'),disponibilidad=el('div','supresion-disponibilidad');
-    const suficiente=umbralChico||numeric(r.Prop_con_info_cv)&&r.Prop_con_info_cv>=50;
+  function supresion(host,principal=false){const r=actual(),cobertura=el('b',null,f(r.Prop_con_info_cv,1)+(numeric(r.Prop_con_info_cv)?'%':''));cobertura.style.color=window.colorInformacionCargaViralSVIH(r.Prop_con_info_cv);const p=panel(host,'Carga viral indetectable','territorial-supresion');const rotulo=p.parentElement.querySelector('.rotulo'),texto=el('span',null,'Carga viral indetectable');texto.append(el('span',principal?'umbral-indetectable':null,'\u00a0(<50)'));rotulo.replaceChildren(texto);const line=el('div','supresion-linea');const ref=referenciaTerritorial(),valor=el('div','supresion-valor'),disponibilidad=el('div','supresion-disponibilidad');
+    const suficiente=numeric(r.Prop_con_info_cv)&&r.Prop_con_info_cv>=50;
     if(suficiente){
       valor.append(el('strong',null,f(r.Prop_indetectables,1)+(numeric(r.Prop_indetectables)?'%':'')));
-      if(umbralChico||ref.fila?.Prop_con_info_cv>=50)mostrarReferencia(valor,ref.fila?.Prop_indetectables,ref.etiqueta);
-    }else valor.append(el('p','sin-informacion-suficiente','Sin información suficiente'));
+      if(numeric(ref.fila?.Prop_con_info_cv)&&ref.fila.Prop_con_info_cv>=50)mostrarReferencia(valor,ref.fila.Prop_indetectables,ref.etiqueta);
+    }else valor.append(el('p','sin-informacion-suficiente',principal?'Datos insuficientes para calcular este indicador':'Sin información suficiente'));
     disponibilidad.append(el('small',null,'Disponibilidad de información'),cobertura);
     mostrarReferencia(disponibilidad,ref.fila?.Prop_con_info_cv,ref.etiqueta);
     line.append(valor);
-    if(suficiente&&(umbralChico||numeric(r.Prop_indetect_IC95_inf)&&numeric(r.Prop_indetect_IC95_sup)))line.append(el('p','ic-viral',`IC 95%: ${f(r.Prop_indetect_IC95_inf,1)}% — ${f(r.Prop_indetect_IC95_sup,1)}%`));
+    if(suficiente&&(principal||numeric(r.Prop_indetect_IC95_inf)&&numeric(r.Prop_indetect_IC95_sup)))line.append(el('p','ic-viral',`IC 95%: ${f(r.Prop_indetect_IC95_inf,1)}% — ${f(r.Prop_indetect_IC95_sup,1)}%`));
     line.append(disponibilidad);
     p.append(line);return p;}
   function institucionesMapa(id,soloScope=false){const a=t[id]||[],exactas=a.filter(r=>r.Provincia_atencion===scope());let rows=exactas;if(!rows.length&&scope()==='País')rows=a.filter(r=>r.Provincia_atencion!=='País');if(!rows.length&&regional&&esPBA(scope()))rows=a.filter(r=>!esPBA(r.Provincia_atencion)&&r.Provincia_atencion!=='País');return rows.filter(r=>soloScope||esTotal(inst())||norm(r.nombre_institucion||r.Institucion)===norm(inst()));}

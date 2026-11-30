@@ -659,6 +659,8 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 }
 
 .sin-informacion-suficiente{font-size:15px;line-height:1.3;font-weight:600;margin:8px 0}
+.supresion>.sin-informacion-suficiente{grid-column:1/-1}
+.tg-supresion .supresion-valor{max-width:100%}
 
 .tg-mapa.grafico-panel{border-top:0}
 .territorial .tg-mapa>.rotulo{border-top:0;min-height:30px;padding-top:0}

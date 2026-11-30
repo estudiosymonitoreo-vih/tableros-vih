@@ -94,18 +94,27 @@
     }
     if (campo === "Prop_indetectables") {
       cont.classList.add("supresion");
-      const nacional = datos.general.find(x => x.Provincia_atencion === "País");
-      const referencia = document.createElement("span"); referencia.className = "referencia-nacional";
-      referencia.textContent = `${formato(nacional?.Prop_indetectables,1,1,true)} nacional`;
-      if (provincia !== "País") valor.append(referencia);
-      const intervalo = document.createElement("div"); intervalo.className = "intervalo";
-      intervalo.textContent = `IC 95%: ${formato(fila.Prop_indetect_IC95_inf,1,1,true)} – ${formato(fila.Prop_indetect_IC95_sup,1,1,true)}`;
+      // Aplica el mínimo de Laboratorio al agregado seleccionado y a su referencia.
+      if (Number.isFinite(fila.Prop_con_info_cv) && fila.Prop_con_info_cv >= 50) {
+        const nacional = datos.general.find(x => x.Provincia_atencion === "País");
+        if (provincia !== "País" && Number.isFinite(nacional?.Prop_con_info_cv) && nacional.Prop_con_info_cv >= 50) {
+          const referencia = document.createElement("span"); referencia.className = "referencia-nacional";
+          referencia.textContent = `${formato(nacional.Prop_indetectables,1,1,true)} nacional`;
+          valor.append(referencia);
+        }
+        const intervalo = document.createElement("div"); intervalo.className = "intervalo";
+        intervalo.textContent = `IC 95%: ${formato(fila.Prop_indetect_IC95_inf,1,1,true)} – ${formato(fila.Prop_indetect_IC95_sup,1,1,true)}`;
+        cont.append(intervalo);
+      } else {
+        valor.className = "sin-informacion-suficiente";
+        valor.textContent = "Datos insuficientes para calcular este indicador";
+      }
       const cobertura = document.createElement("div"); cobertura.className = "subtitulo cobertura";
       const disponibilidad = document.createElement("span"); disponibilidad.textContent = "Información de carga viral";
       const badge = document.createElement("strong"); badge.textContent = formato(fila.Prop_con_info_cv,1,1,true);
       badge.style.color = colorInformacionCV(fila.Prop_con_info_cv);
       cobertura.append(disponibilidad,badge);
-      cont.append(intervalo, cobertura);
+      cont.append(cobertura);
     }
     if (campo === "revincular") {
       cont.classList.add("perdida-seguimiento");
