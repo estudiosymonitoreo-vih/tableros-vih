@@ -49,3 +49,24 @@ La capa de polígonos oficiales de localidades bonaerenses está pendiente. No s
 ## Perímetros de los mapas exportados
 
 `jurisdicciones-exportacion.geojson` contiene 24 perímetros provinciales y 12 regionales, disueltos directamente desde `departamentos.geojson` con Mapshaper (`-dissolve provincia` para los provinciales, y `-filter 'provincia==="BUENOS AIRES" && !!region' -dissolve region` para los regionales). No se aplicó otra simplificación. El PNG usa esta geometría tanto para el perímetro como para recortar las divisiones internas, de modo que ambas capas coincidan. La fuente bonaerense conserva la limitación de 134 partidos indicada arriba.
+
+## Divisiones sanitarias de referencia, 2020
+
+Pablo Ernesto de Grande (2025), *Regiones y zonas sanitarias de Argentina, 2020*,
+CONICET. [Ficha y archivos originales](https://hdl.handle.net/11336/276738).
+[Licencia CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es).
+
+`areas-sanitarias-2020.geojson` conserva 134 polígonos de 22 jurisdicciones
+del Shapefile original. Se excluyeron los registros de Buenos Aires, que
+conserva su capa propia de 12 regiones, y Tierra del Fuego, registrada como
+zona única. En CABA se representan cuatro regiones sanitarias agrupadas por
+comunas. Las áreas programáticas hospitalarias corresponden a otra delimitación.
+
+Se conservan los campos CODIGO, NOMBRE, IDPROV y PROV. Se exportó con GDAL en
+WGS 84 (RFC 7946), con precisión de seis decimales. Se verificó la validez
+de las 134 geometrías exportadas. Es cartografía de referencia basada en un
+relevamiento de 2019–2020 con fuentes de distintas fechas según jurisdicción.
+Su visualización no interviene en la asignación territorial ni en indicadores.
+
+SHA-256 del ZIP original: `d15f86f6f498f2bb069a4770d36c9ac3261e99f9478c17695402630ee1acd44a`.
+SHA-256 del GeoJSON derivado: `ab35c537db7f7b57435dd6dbd56352bc27613d20522a46c1da475a572c5d889a`.

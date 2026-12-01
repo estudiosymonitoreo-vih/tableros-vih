@@ -45,22 +45,26 @@ window.crearMapaSVIH = (() => {
   const capasDetalle=[['departamentos',12,.55],['barrios_caba',.45,.6],['localidades_ba',.8,.5]];
   const cacheDetalle={};
   const claveCaba="ciudad de buenos aires", anchoDetalleCaba=.7;
-  let callesLimiteBarrios;
-  function limitesInternosCaba(){
-    if(callesLimiteBarrios!==undefined)return callesLimiteBarrios;
+  const cacheLimitesCaba = new Map();
+  function limitesInternosCaba(comunas = false) {
+    if (cacheLimitesCaba.has(comunas)) return cacheLimitesCaba.get(comunas);
+    const geometrías = comunas ? comunasParaExportacion().map(f => f.geometria) :
+      (base.barrios_caba?.features || []).map(f => f.geometry);
     const aristas=new Map();
-    for(const {geometry} of base.barrios_caba?.features||[]){
+    for(const geometry of geometrías){
       const poligonos=geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;
       for(const poligono of poligonos)for(const anillo of poligono)for(let i=1;i<anillo.length;i++){
         const extremos=[anillo[i-1],anillo[i]];
         const clave=extremos.map(p=>p.map(v=>v.toFixed(6)).join(',')).sort().join(';');
         const arista=aristas.get(clave);
-        if(arista)arista.compartida=true;else aristas.set(clave,{extremos,compartida:false});
+        if (arista) arista.compartida ||= arista.geometry !== geometry;
+        else aristas.set(clave, {extremos, geometry, compartida:false});
       }
     }
-    callesLimiteBarrios=[...aristas.values()].filter(a=>a.compartida)
+    const trazado=[...aristas.values()].filter(a=>a.compartida)
       .map(({extremos})=>extremos.map((p,i)=>(i?'L':'M')+project(p).join(' ')).join('')).join('');
-    return callesLimiteBarrios;
+    cacheLimitesCaba.set(comunas, trazado);
+    return trazado;
   }
   function crearDetalleCartografico(mapa,antes=null,detalleCaba=false){
     const capas=capasDetalle.map(([nombre,umbral,grosor])=>{const g=svg('g',{class:'limites-'+nombre,fill:'none',stroke:'#8d9298','stroke-opacity':.65,'pointer-events':'none'});mapa.insertBefore(g,antes);return{nombre,umbral,grosor,g,clave:''}});
@@ -296,7 +300,7 @@ window.crearMapaSVIH = (() => {
     agregarDescargasGraficos();
   }
 
-  function controlExportacion(host, titulo, crearImagen, opcionesInstituciones) {
+  function controlExportacion(host, titulo, crearImagen, opcionesInstituciones, barra = host) {
     host.classList.add("mapa-con-descarga");
     const menu = document.createElement(opcionesInstituciones ? "details" : "div");
     menu.className = "mapa-exportacion";
@@ -337,7 +341,7 @@ window.crearMapaSVIH = (() => {
       return;
     }
     const resumen = document.createElement("summary");
-    resumen.textContent = "Descargar imagen";
+    resumen.textContent = barra === host ? "Descargar imagen" : "Descargar";
     menu.append(resumen);
     const valores = agregarBoton(menu, "Solo valores");
     const nombres = agregarBoton(menu, "Valores y nombres abreviados");
@@ -388,7 +392,7 @@ window.crearMapaSVIH = (() => {
       });
     }
     menu.append(estado);
-    host.append(menu);
+    barra.append(menu);
   }
 
   const departamentos = base.departamentos?.features || [];
@@ -425,6 +429,75 @@ window.crearMapaSVIH = (() => {
       return {nombre, titulo:nombre, barrios:localidades, geometria:{type:"MultiPolygon", coordinates:coordenadas}};
     });
   }
+  function controlesCapas(mapa, antes, barra, jurisdiccion, recorte) {
+    const esCaba = jurisdiccion === claveCaba;
+    const esBuenosAires = jurisdiccion === "buenos aires";
+    const admin = departamentos.filter(f => normalizar(f.properties.provincia) === jurisdiccion);
+    const referencia = (base.areas_sanitarias_2020?.features || [])
+      .filter(f => normalizar(f.properties.PROV) === jurisdiccion);
+    const sanitarias = esBuenosAires ? contornosExportacion.filter(f => f.properties.region) : referencia;
+    const denominacionesSanitarias = {
+      "áreas programáticas": ["catamarca", "chubut", "tucuman"],
+      "distritos sanitarios": ["formosa"],
+      "zonas sanitarias": ["chaco", "jujuy", "la rioja", "misiones", "neuquen", "rio negro",
+        "san juan", "san luis", "santa cruz", "santiago del estero"]
+    };
+    const tipoSanitario = Object.keys(denominacionesSanitarias)
+      .find(tipo => denominacionesSanitarias[tipo].includes(jurisdiccion)) || "regiones sanitarias";
+    const etiquetaSanitaria = tipoSanitario[0].toUpperCase() + tipoSanitario.slice(1);
+    function agregar(etiqueta, disponible, inicial, obtenerTrazado, destacado = false, clipId) {
+      const control = document.createElement("label");
+      control.className = "mapa-capa-control";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.checked = disponible && inicial;
+      input.disabled = !disponible;
+      const pista = document.createElement("span");
+      pista.className = "mapa-capa-pista";
+      pista.setAttribute("aria-hidden", "true");
+      control.append(input, pista, etiqueta);
+      if (!disponible) {
+        const aviso = document.createElement("small");
+        aviso.textContent = "Sin cartografía";
+        control.append(aviso);
+      }
+      barra.append(control);
+      if (!disponible) return;
+      const capa = svg("path", {class:"mapa-capa-limites", fill:"none",
+        stroke:destacado ? "#72355f" : "#707b86", "stroke-width":destacado ? 1.5 : .75,
+        "vector-effect":"non-scaling-stroke", "pointer-events":"none"});
+      if (destacado) capa.setAttribute("stroke-dasharray", "5 3");
+      if (clipId) capa.setAttribute("clip-path", "url(#" + clipId + ")");
+      mapa.insertBefore(capa, antes);
+      function actualizar() {
+        if (input.checked && !capa.hasAttribute("d")) capa.setAttribute("d", obtenerTrazado());
+        capa.style.display = input.checked ? "" : "none";
+      }
+      input.addEventListener("change", actualizar);
+      actualizar();
+    }
+    if (esCaba) {
+      const disponible = Boolean(base.barrios_caba?.features.length);
+      agregar("Barrios", disponible, true, () => limitesInternosCaba());
+      agregar("Comunas", disponible, false, () => limitesInternosCaba(true), true);
+    } else {
+      agregar("Departamentos", admin.length > 0, true, () => admin.map(f => path(f.geometry)).join(""));
+    }
+    if (!sanitarias.length) return;
+    agregar(etiquetaSanitaria, true, false, () => sanitarias.map(f => path(f.geometry)).join(""), true, recorte);
+    if (referencia.length) {
+      const fuente = document.createElement("a");
+      fuente.className = "mapa-capa-fuente";
+      fuente.href = "https://hdl.handle.net/11336/276738";
+      fuente.target = "_blank";
+      fuente.rel = "noopener noreferrer";
+      fuente.textContent = "Cartografía sanitaria de referencia · 2020";
+      fuente.title = "Pablo Ernesto de Grande · CONICET · CC BY 4.0";
+      barra.append(fuente);
+    }
+  }
+
   function dibujarLimitesExportados(mapa, divisiones, {antes = null, recorte, grosor = .85, trazado = divisiones.map(f => path(f.geometry)).join("")} = {}) {
     if (!trazado) return;
     const atributos = {class:"limites-exportados", d:trazado,
@@ -761,7 +834,7 @@ window.crearMapaSVIH = (() => {
     }));
     caja.append(controles);
   };
-  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento} = {}) {
+  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true} = {}) {
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const validos = datos.filter(r => Number.isFinite(r.Latitud) && Number.isFinite(r.Longitud) &&
@@ -776,7 +849,9 @@ window.crearMapaSVIH = (() => {
     if (w < 24) { w = 24; h = w * height() / width(); }
     const inicial = {x: -64 - w / 2, y: (norte + sur) / 2 - h / 2, w, h};
     let vista = {...inicial}, zoom = 1, moved = false, ultimaDistancia = 0;
-    const provinciaSeleccionada=base.provincias.features.find(f=>normalizar(f.id)===normalizar(seleccion));
+    const jurisdiccion = normalizar(seleccion);
+    const indiceProvincia = base.provincias.features.findIndex(f => normalizar(f.id) === jurisdiccion);
+    const provinciaSeleccionada = base.provincias.features[indiceProvincia];
     if(provinciaSeleccionada||(encuadrarPuntos&&validos.length)){
       const coords=(encuadrarPuntos&&validos.length?validos.map(r=>[r.Longitud,r.Latitud]):coordenadas(provinciaSeleccionada.geometry)).map(project),xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]);
       const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
@@ -791,7 +866,25 @@ window.crearMapaSVIH = (() => {
     provincias.forEach(p => division.append(svg("path", {d: p, fill: "#f5f5ee", stroke: "#7c8586", "stroke-width": ".8", "vector-effect": "non-scaling-stroke", "fill-rule": "evenodd"})));
     const puntos = svg("g", {class: "puntos-instituciones"}), nombres = svg("g", {class: "nombres-instituciones", "pointer-events": "none"}), agrupados=svg('g',{class:'burbujas-provincias'});
     map.append(tierra, division, puntos, nombres, agrupados);
-    const actualizarLimites=crearDetalleCartografico(map,puntos,true);
+    const mostrarCapas = capasJurisdiccion && Boolean(provinciaSeleccionada);
+    const barra = mostrarCapas ? document.createElement("div") : host;
+    const idMapa = ++contadorMapas;
+    let mascaraProvincia, bordeProvincia;
+    if (mostrarCapas) {
+      const recorte = "recorte-sanitario-" + idMapa;
+      const clip = svg("clipPath", {id:recorte});
+      mascaraProvincia = svg("path", {"clip-rule":"evenodd"});
+      clip.append(mascaraProvincia);
+      map.prepend(clip);
+      bordeProvincia = svg("path", {class:"mapa-limite-provincia", fill:"none", stroke:"#237c47",
+        "stroke-width":1.8, "vector-effect":"non-scaling-stroke", "pointer-events":"none"});
+      barra.className = "mapa-barra-capas";
+      host.classList.add("mapa-con-descarga");
+      host.append(barra);
+      controlesCapas(map, puntos, barra, jurisdiccion, recorte);
+      map.insertBefore(bordeProvincia, puntos);
+    }
+    const actualizarLimites = mostrarCapas ? null : crearDetalleCartografico(map,puntos,true);
     const detalladas=['buenos aires',claveCaba].flatMap(clave=>{
       const i=base.provincias.features.findIndex(f=>normalizar(f.id)===clave);
       const detalle=contornosExportacion.find(f=>normalizar(f.properties.provincia)===clave);
@@ -811,7 +904,7 @@ window.crearMapaSVIH = (() => {
       }
     }
     const popup = document.createElement("div"); popup.className = "mapa-detalle"; popup.hidden = true; frame.append(popup);
-    const tooltip=document.createElement('div');tooltip.className='mapa-tooltip';tooltip.id='mapa-tooltip-'+(++contadorMapas);tooltip.setAttribute('role','tooltip');tooltip.hidden=true;frame.append(tooltip);
+    const tooltip=document.createElement('div');tooltip.className='mapa-tooltip';tooltip.id='mapa-tooltip-'+idMapa;tooltip.setAttribute('role','tooltip');tooltip.hidden=true;frame.append(tooltip);
     function ubicarTooltip(clientX,clientY){
       const r=frame.getBoundingClientRect(),escala=r.width/frame.clientWidth||1,x=(clientX-r.left)/escala,y=(clientY-r.top)/escala;
       tooltip.style.left=Math.max(6,Math.min(frame.clientWidth-tooltip.offsetWidth-6,x+10))+'px';
@@ -873,7 +966,14 @@ window.crearMapaSVIH = (() => {
     function pintar() {
       map.setAttribute("viewBox", `${vista.x} ${vista.y} ${vista.w} ${vista.h}`);
       actualizarContornoCaba();
-      actualizarLimites(vista);
+      if (bordeProvincia) {
+        const trazado = division.children[indiceProvincia].getAttribute("d");
+        if (bordeProvincia.getAttribute("d") !== trazado) {
+          bordeProvincia.setAttribute("d", trazado);
+          mascaraProvincia.setAttribute("d", trazado);
+        }
+      }
+      actualizarLimites?.(vista);
       const unidad = vista.w / width(), ocupados = [];
       const agrupar=zoom<=1.2;
       if(frame.dataset.agrupacion!==(agrupar?'provincia':'institucion')){tooltip.hidden=true;popup.hidden=true;}
@@ -941,7 +1041,6 @@ window.crearMapaSVIH = (() => {
     const territorio = provinciaSeleccionada || base.regiones_sanitarias?.features.find(f =>
       codigoRegion && normalizar(f.properties.region) === codigoRegion);
     if(tituloExportacion && territorio) {
-      const jurisdiccion = normalizar(seleccion);
       const esBuenosAires = jurisdiccion === "buenos aires";
       const esCaba = jurisdiccion === claveCaba;
       const obtenerTerritorios = provinciaSeleccionada ? () => {
@@ -968,7 +1067,7 @@ window.crearMapaSVIH = (() => {
       controlExportacion(host,tituloExportacion,opciones =>
         mapaJurisdiccionExportado(territorio.geometry,validos,seleccion,codigoRegion,cantidad,tratamiento,nombre,opciones),
         {obtenerTerritorios, completaConNombres:!esBuenosAires,
-          descargaCompleta:esCaba ? "Descargar ciudad completa" : undefined});
+          descargaCompleta:esCaba ? "Descargar ciudad completa" : undefined}, barra);
     }
     else if (tituloExportacion && normalizar(seleccion)==="pais") {
       host.classList.add("mapa-con-descarga");
