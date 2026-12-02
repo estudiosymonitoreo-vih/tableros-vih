@@ -343,7 +343,9 @@
   const seleccionDemografica={Genero:"todos",Grupo_edad:"todas"};
   const sinFiltroDemografico=()=>seleccionDemografica.Genero==="todos"&&seleccionDemografica.Grupo_edad==="todas";
   const gruposEdad=["15-19","20-24","25-34","35-44","45-54","55-64","65 o más"];
+  const gruposEdadRevision=["0-14",...gruposEdad,"desconocida"];
   const datosDemograficos=t.genero_edad||[];
+  const indicadoresDemograficos=new Set(datosDemograficos.map(r=>r.Indicador));
   const claveTarv=r=>JSON.stringify([r.Periodo,normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion))]);
   const territoriosTarv=new Map(datosDemograficos.filter(r=>r.Indicador==="N_TARV")
     .map(r=>[claveTarv(r),{Provincia_atencion:r.Provincia_atencion,Periodo:r.Periodo}]));
@@ -364,7 +366,7 @@
     if(usandoTotal)return null;
     const indiceEdad=gruposEdad.indexOf(seleccionDemografica.Grupo_edad);
     const genero=tonosGenero[seleccionDemografica.Genero];
-    const tono=genero===undefined?tonosEdad[indiceEdad]:genero+(indiceEdad<0?0:[-24,-16,-8,8,16,24,32][indiceEdad]);
+    const tono=genero===undefined?(tonosEdad[indiceEdad]??30):genero+(indiceEdad<0?0:[-24,-16,-8,8,16,24,32][indiceEdad]);
     return {
       mapa: valor=>`hsl(${tono}, 72%, ${87-48*valor}%)`,
       barra: (serie,total)=>{
@@ -378,10 +380,10 @@
     "Dx_tardio_2023_2024","Enf_avanz_2023_2024","Mortalidad_2023","Sifilis_2024",
     ...(d.contexto_epidemiologico?.indicadores||[]).map(indicador=>indicador.campo)
   ]);
-  const admiteDesglose=id=>!sinDesglose.has(id)&&
+  const admiteDesglose=(id,campo)=>indicadoresDemograficos.has(campo)&&!sinDesglose.has(id)&&
     !["Mediana_edad_tarv","Prop_genero_tarv"].some(campo=>id===campo||id.startsWith(campo+"_"));
-  const usaTotal=id=>{
-    const admite=admiteDesglose(id);
+  const usaTotal=(id,campo=id)=>{
+    const admite=admiteDesglose(id,campo);
     filtrosDemograficos.hidden=!admite;
     return !admite||sinFiltroDemografico();
   };
@@ -406,7 +408,8 @@
       ...(d.revision_local?[["otros","Otros o sin dato de género"]]:[])
     ]);
     selectorDemografico("Grupo_edad","Grupo de edad",[
-      ["todas","Todas las edades"],...gruposEdad.map(edad=>[edad,edad.replace("-","–")])
+      ["todas","Todas las edades"],...(d.revision_local?gruposEdadRevision:gruposEdad)
+        .map(edad=>[edad,edad==="desconocida"?"Sin dato de edad":edad.replace("-","–")])
     ]);
     $("fecha").before(filtrosDemograficos);
   }
@@ -872,7 +875,7 @@
     }
     function dibujar(){
       const cfg=configs.find(x=>x.id===indicadorComparativo);
-      const usandoTotal=usaTotal(cfg.id);
+      const usandoTotal=usaTotal(cfg.id,cfg.campo);
       const paleta=paletaDemografica(usandoTotal);
       const formato=v=>numeric(v)?f(v,cfg.tipo==="numero"?0:1)+(cfg.tipo==="porcentaje"?"%":cfg.tipo==="edad"?" años":""):"—";
       titulo.textContent=cfg.titulo;
