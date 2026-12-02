@@ -76,7 +76,7 @@
     entrada.oninput=()=>{estado.q=entrada.value.toLocaleLowerCase();vista.scrollTop=0;pintar()};pintar();
   }
   function barras(host,datos,x,y,serie=null,{horizontal=false,pct=false,linea=false,log=false,conBarras=false,formato=null,etiquetasHorizontales=false,ordenSeries=null,referencias=null,etiquetaReferencia="nacional",paleta=null}={}) {
-    const a=datos.filter(r=>(numeric(r[y])||r.insuficiente)&&r[x]!==null&&r[x]!==undefined);
+    const a=datos.filter(r=>(numeric(r[y])||r.insuficiente||r.sinPersonas)&&r[x]!==null&&r[x]!==undefined);
     if(!a.length)return vacio(host);
     const xs=uniq(a.map(r=>String(r[x]))),ss=ordenSeries||(serie?uniq(a.map(r=>String(r[serie]))):["Valor"]);
     // Nunca sumar claves repetidas silenciosamente.
@@ -101,10 +101,12 @@
     }
     // Cada barra histórica conserva su valor: reservar ancho mínimo evita que
     // múltiples períodos terminen con fuentes ilegibles; móvil permite desplazar.
-    const W=Math.max(200,host.clientWidth,anchoLimite,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-(perfilMediana?0:reserva)-(historico?14:0),host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTarv||anualPrep?45:Math.min(170,W*.38)):52,right=horizontal?58:26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
-    const bruto=Math.max(0,...a.map(r=>r[y])),pot=10**Math.floor(Math.log10(bruto/4||1)),salto=[1,2,2.5,5,10].find(z=>z*pot>=bruto/4)*pot;
-    const max=pct?100:Math.ceil(bruto/(salto||1))*(salto||1),min=Math.min(0,...a.map(r=>r[y]));
-    const minDato=Math.min(...a.map(r=>r[y])),estricta=log&&minDato>0&&bruto/minDato>=10,simetrica=log&&minDato<=0;
+    const anchoAvisos=historico&&a.some(r=>r.sinPersonas||r.insuficiente)?xs.length*ss.length*105+78:0;
+    const W=Math.max(200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-(perfilMediana?0:reserva)-(historico?14:0),host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTarv||anualPrep?45:Math.min(170,W*.38)):52,right=horizontal?58:26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
+    const magnitudes=a.map(r=>r[y]).filter(numeric);
+    const bruto=Math.max(0,...magnitudes),pot=10**Math.floor(Math.log10(bruto/4||1)),salto=[1,2,2.5,5,10].find(z=>z*pot>=bruto/4)*pot;
+    const max=pct?100:Math.ceil(bruto/(salto||1))*(salto||1),min=Math.min(0,...magnitudes);
+    const minDato=Math.min(...magnitudes),estricta=log&&minDato>0&&bruto/minDato>=10,simetrica=log&&minDato<=0;
     const trans=v=>estricta?Math.log10(v):simetrica?Math.sign(v)*Math.log10(1+Math.abs(v)):v;
     const lo=estricta?Math.floor(Math.log10(minDato)):trans(min),hi=estricta?Math.ceil(Math.log10(max)):trans(max);
     const unit=v=>estricta&&v===0?0:(trans(v)-lo)/(hi-lo||1);
@@ -151,13 +153,15 @@
       let path=[];
       xs.forEach((label,i)=>{const r=a.find(r=>String(r[x])===label&&(!serie||String(r[serie])===name));if(!r){if(path.length){s.append(sv("polyline",{points:path.join(" "),fill:"none",stroke:colores[j%7],"stroke-width":2}));path=[];}return;}
         const step=(horizontal?ih:iw)/xs.length,band=step*.8/ss.length;
-        if(r.insuficiente){
+        if(r.insuficiente||r.sinPersonas){
           const labelX=horizontal?left+5:left+i*step+step*.1+(j+.45)*band;
           const labelY=horizontal?top+i*step+step*.1+(j+.6)*band:top+ih-20;
-          const aviso=sv("text",{class:"etiqueta-insuficiente",x:labelX,y:labelY,fill:"#dce6f5","font-size":10,"text-anchor":horizontal?"start":"middle","aria-label":"Sin información suficiente"});
-          if(!horizontal&&band<115){for(const [k,parte] of ["Sin información","suficiente"].entries())aviso.append(sv("tspan",{x:labelX,dy:k?11:0},parte));}
-          else aviso.textContent="Sin información suficiente";
-          aviso.append(sv("title",{},"Sin información suficiente"));s.append(aviso);return;
+          const lineas=r.sinPersonas?["No hay personas","en este grupo"]:["Sin información","suficiente"];
+          const texto=lineas.join(" ");
+          const aviso=sv("text",{class:"etiqueta-insuficiente",x:labelX,y:labelY,fill:"#dce6f5","font-size":10,"text-anchor":horizontal?"start":"middle","aria-label":texto});
+          if(!horizontal&&band<115){for(const [k,parte] of lineas.entries())aviso.append(sv("tspan",{x:labelX,dy:k?11:0},parte));}
+          else aviso.textContent=texto;
+          aviso.append(sv("title",{},texto));s.append(aviso);return;
         }
         const base=horizontal?left+iw*unit(0):top+ih-ih*unit(0),pos=horizontal?left+iw*unit(r[y]):top+ih-ih*unit(r[y]);
         if(linea){const px=left+(i+.5)*iw/xs.length;if(conBarras)s.append(sv("rect",{x:left+i*step+step*.1,y:Math.min(base,pos),width:step*.8,height:Math.abs(pos-base),fill:colores[1]}));path.push(`${px},${pos}`);const c=sv("circle",{cx:px,cy:pos,r:2.5,fill:colores[j%7]});c.append(sv("title",{},`${label} · ${name}: ${f(r[y],2)}`));s.append(c);return;}
@@ -375,12 +379,14 @@
       }
     };
   }
-  const sinDesglose=new Set([
-    "N_instituciones_disp_TARV","Casos_2024","Porc_casos","Tasa_2024",
+  const epidemiologicos=new Set([
+    "Casos_2024","Porc_casos","Tasa_2024",
+    "Casos_VIH_2025","Proporcion_diagnosticos_2025","Tasa_VIH_2025",
+    "Dx_tardio_2024_2025","Enf_avanzada_2024_2025","Mortalidad_sida_2024","Sifilis_2025",
     "Dx_tardio_2023_2024","Enf_avanz_2023_2024","Mortalidad_2023","Sifilis_2024",
     ...(d.contexto_epidemiologico?.indicadores||[]).map(indicador=>indicador.campo)
   ]);
-  const admiteDesglose=(id,campo)=>indicadoresDemograficos.has(campo)&&!sinDesglose.has(id)&&
+  const admiteDesglose=(id,campo)=>indicadoresDemograficos.has(campo)&&
     !["Mediana_edad_tarv","Prop_genero_tarv"].some(campo=>id===campo||id.startsWith(campo+"_"));
   const usaTotal=(id,campo=id)=>{
     const admite=admiteDesglose(id,campo);
@@ -760,7 +766,7 @@
     const claveCorte=(r,id)=>JSON.stringify([r.Provincia_atencion,r.Periodo,id]);
     const coberturas=new Map(fuentes.filter(r=>["Prop_con_info_cv","Prop_con_info_cd4"].includes(r.Indicador)).map(r=>[claveCorte(r,r.Indicador),r.Valor]));
     for(const r of d.general)coberturas.set(claveCorte({...r,Periodo:d.corte},"Prop_con_info_cv"),r.Prop_con_info_cv);
-    const rows=fuentes.filter(r=>!desconocida(r.Provincia_atencion)).map(r=>{
+    const rows=fuentes.filter(r=>!desconocida(r.Provincia_atencion)&&!epidemiologicos.has(r.Indicador)).map(r=>{
       const campo=window.campoCoberturaSVIH(r.Indicador);
       return campo&&window.coberturaInsuficienteSVIH({[campo]:coberturas.get(claveCorte(r,campo))},r.Indicador)
         ?{...r,Valor:null,insuficiente:true}:r;
@@ -788,11 +794,12 @@
       window.mostrarDefinicionIndicadorSVIH(definicion,histIndicador,t.definiciones);
       const usandoTotal=usaTotal(histIndicador);
       const filasFiltradas=usandoTotal?rows:filasDemograficas()
-        .map(r=>({...r,insuficiente:Boolean(window.campoCoberturaSVIH(r.Indicador)&&r.Insuficiente===true)}));
+        .map(r=>({...r,sinPersonas:r.Sin_personas===true,
+          insuficiente:Boolean(window.campoCoberturaSVIH(r.Indicador)&&r.Insuficiente===true)}));
       const porGenero=window.esIndicadorGeneroSVIH(histIndicador);
       ordenHost.hidden=porGenero;
       graf.replaceChildren();estadisticas.replaceChildren();const pct=window.esPorcentajeIndicadorSVIH(histIndicador,etiquetas[histIndicador]),a=filasFiltradas.filter(r=>r.Indicador===histIndicador&&histPeriodos.includes(r.Periodo)&&histJurisdicciones.includes(r.Provincia_atencion)).map(r=>({...r,periodo_visible:new Date(r.Periodo+"T12:00:00").toLocaleDateString("es-AR",{day:"2-digit",month:"short",year:"numeric"})}));
-      if(!usandoTotal&&!a.some(r=>numeric(r.Valor)||r.insuficiente)){
+      if(!usandoTotal&&!a.some(r=>numeric(r.Valor)||r.insuficiente||r.sinPersonas)){
         vacio(graf);
         return;
       }
@@ -865,7 +872,7 @@
     definicion.tabIndex=0;
     g.append(definicion);
     let indicadorMapa=null;
-    const configs=window.SVIH_COMPARATIVO;
+    const configs=window.SVIH_COMPARATIVO.filter(cfg=>!epidemiologicos.has(cfg.id));
     const detalle=new Map();
     for(const fila of sinFiltroDemografico()?[]:filasDemograficas()){
       if(fila.Periodo!==d.corte) continue;
@@ -888,7 +895,8 @@
       const insuficiente=r=>usandoTotal?window.coberturaInsuficienteSVIH(r,cfg.id):
         Boolean(window.campoCoberturaSVIH(cfg.id)&&filaDetalle(r)?.Insuficiente===true);
       const rows=datos.filter(r=>r.Provincia_atencion!=="País"&&!desconocida(r.Provincia_atencion))
-        .map(r=>({...r,insuficiente:insuficiente(r),valor:insuficiente(r)?null:valor(r)}));
+        .map(r=>({...r,sinPersonas:!usandoTotal&&filaDetalle(r)?.Sin_personas===true,
+          insuficiente:insuficiente(r),valor:insuficiente(r)?null:valor(r)}));
       const pais=datos.find(r=>r.Provincia_atencion==="País");
       // Alternar el ranking no reconstruye el mapa ni pierde su zoom.
       if(indicadorMapa!==cfg.id){
@@ -906,7 +914,7 @@
         return etiquetaJurisdiccion(a.Provincia_atencion).localeCompare(etiquetaJurisdiccion(b.Provincia_atencion),'es');
       });
       ordenBoton.textContent=comparativoOrden==='valor'?'↓ Valor':'A–Z Jurisdicción';ordenBoton.setAttribute('aria-pressed',String(comparativoOrden==='valor'));ordenBoton.title=comparativoOrden==='valor'?'Mayor a menor. Pulsar para ordenar alfabéticamente.':'Orden alfabético por jurisdicción. Pulsar para ordenar por valor.';
-      barHost.replaceChildren();if(!usandoTotal&&!ordenadas.some(r=>numeric(r.valor)||r.insuficiente))vacio(barHost);else barras(barHost,ordenadas,"Provincia_atencion","valor",null,{horizontal:true,log:cfg.tipo==="numero",formato,paleta});const grafico=barHost.querySelector(".grafico-svg");
+      barHost.replaceChildren();barras(barHost,ordenadas,"Provincia_atencion","valor",null,{horizontal:true,log:cfg.tipo==="numero",formato,paleta});const grafico=barHost.querySelector(".grafico-svg");
       if(grafico){grafico.dataset.tituloExportacion=cfg.titulo;grafico.dataset.ambitoExportacion="Argentina";}lista.querySelectorAll("input").forEach(i=>i.checked=i.value===indicadorComparativo);mapaHost.dataset.indicador=cfg.id;barHost.dataset.indicador=cfg.id;}
     ordenBoton.onclick=()=>{comparativoOrden=comparativoOrden==='valor'?'alfabetico':'valor';dibujar()};
     configs.forEach(cfg=>{const l=el("label"),radio=el("input");radio.type="radio";radio.name="indicador-provincial";radio.value=cfg.id;l.append(radio,el("span",null,cfg.etiqueta));lista.append(l);radio.onchange=()=>{indicadorComparativo=radio.value;dibujar()};});buscar.oninput=()=>{const q=buscar.value.toLocaleLowerCase();lista.querySelectorAll("label").forEach(l=>l.hidden=!l.textContent.toLocaleLowerCase().includes(q));};dibujar();
