@@ -175,8 +175,8 @@ window.crearMapaSVIH = (() => {
     let y = yMapa + altoMapa + 24;
     if (rango) {
       const gradiente = ctx.createLinearGradient(margen, y, margen + 115, y);
-      gradiente.addColorStop(0, rango[2] ? "#678dc6" : "#b9ddf4");
-      gradiente.addColorStop(1, rango[2] ? "#678dc6" : "#146fc7");
+      gradiente.addColorStop(0, rango[3] ?? (rango[2] ? "#678dc6" : "#b9ddf4"));
+      gradiente.addColorStop(1, rango[4] ?? (rango[2] ? "#678dc6" : "#146fc7"));
       ctx.fillStyle = gradiente;
       ctx.fillRect(margen, y - 9, 115, 9);
       ctx.fillStyle = "#fff";
@@ -744,20 +744,23 @@ window.crearMapaSVIH = (() => {
     ['pointerup','pointercancel'].forEach(t=>mapa.addEventListener(t,e=>{punteros.delete(e.pointerId);distancia=0}));
     mapa.addEventListener('keydown',e=>{if(['+','=','-','Home','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')acercar(2);if(e.key==='-')acercar(.5);if(e.key==='Home')restablecer();if(e.key==='ArrowLeft')vista.x-=vista.w*.1;if(e.key==='ArrowRight')vista.x+=vista.w*.1;if(e.key==='ArrowUp')vista.y-=vista.h*.1;if(e.key==='ArrowDown')vista.y+=vista.h*.1;if(e.key.startsWith('Arrow'))pintar();});pintar();
   }
-  window.crearMapaComparativoSVIH = function(host, filas, {formato = v => fmt(v), nacional = null, nacionalInsuficiente=false, mini = false, seleccion = "País", genero=null, tituloExportacion} = {}) {
+  window.crearMapaComparativoSVIH = function(host, filas, {formato = v => fmt(v), nacional = null, nacionalInsuficiente=false, mini = false, seleccion = "País", genero=null, colorEscala=null, tituloExportacion} = {}) {
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const caja = document.createElement("div"); caja.className = mini ? "mini-argentina" : "mapa-coropletico"; host.append(caja);
     const s = svg("svg",{viewBox:"-82 15 35 57",role:"img","aria-label":mini?"Jurisdicción seleccionada en Argentina":"Mapa de indicadores por provincia de Argentina"});
-    const detalle = r=>r?.insuficiente?window.SVIH_DATOS_INSUFICIENTES:formato(r?.valor);
+    const textoInsuficiente = host.closest("main[data-vista=comparativo]") ? "Sin información suficiente" : window.SVIH_DATOS_INSUFICIENTES;
+    const detalle = r=>r?.insuficiente?textoInsuficiente:formato(r?.valor);
     const validos = filas.filter(r=>Number.isFinite(r.valor)&&base.provincias.features.some(f=>normalizar(f.id)===normalizar(r.Provincia_atencion))), valores = validos.map(r=>r.valor), min = valores.length?Math.min(...valores):null, max = valores.length?Math.max(...valores):null;
+    const extremos = max === min ? [.5,.5] : [0,1];
+    const tonos = colorEscala ? extremos.map(colorEscala) : [];
     paises.forEach((d,i)=>{if(!mini||base.paises.features[i].id==='Islas Malvinas')s.append(svg("path",{d,fill:"#c4c4c4",stroke:"#999","stroke-width":.1}));});
     provincias.forEach((d,i)=>{
       const nombre = base.provincias.features[i].id;
       const r = filas.find(r=>normalizar(r.Provincia_atencion)===normalizar(nombre));
       let fill="#f5f5ee";
       if (mini) {if(normalizar(seleccion)===normalizar(nombre))fill="#4285f4";}
-      else if(!genero&&Number.isFinite(r?.valor)){const z=max===min ? 0.5 : (r.valor-min)/(max-min);fill=`rgb(${Math.round(185-165*z)},${Math.round(221-110*z)},${Math.round(244-45*z)})`;}
+      else if(!genero&&Number.isFinite(r?.valor)){const z=max===min ? 0.5 : (r.valor-min)/(max-min);fill=colorEscala?colorEscala(z):`rgb(${Math.round(185-165*z)},${Math.round(221-110*z)},${Math.round(244-45*z)})`;}
       const p=svg("path",{d,fill,stroke:mini?"#aaa":"#516474","stroke-width":mini ? 0.12 : 0.09,class:"provincia-indicador","data-jurisdiccion":nombre||"","data-valor":Number.isFinite(r?.valor)?r.valor:""});
       p.append(svg("title",{},`${nombre}: ${genero?detalleGenero(window.valoresGeneroSVIH(r,genero),formato):detalle(r)}`));s.append(p);
     });
@@ -772,18 +775,18 @@ window.crearMapaSVIH = (() => {
           return;
         }
         const texto=svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',class:'valor-provincia','data-jurisdiccion':f.id,fill:'#132c47',stroke:'#fff','stroke-width':.22,'paint-order':'stroke','stroke-linejoin':'round','font-family':'Arial','font-size':.94,'font-weight':700},r?.insuficiente?'':formato(r?.valor));
-        if(r?.insuficiente)texto.append(svg('tspan',{x,'font-size':'.72em'},'Sin datos '),svg('tspan',{x,dy:'.9em','font-size':'.72em'},'suficiente'));
+        if(r?.insuficiente)texto.append(svg('tspan',{x,'font-size':'.72em'},textoInsuficiente.replace(/ suficiente$/, '')),svg('tspan',{x,dy:'.9em','font-size':'.72em'},'suficiente'));
         texto.append(svg('title',{},`${f.id}: ${detalle(r)}`));etiquetas.append(texto);
       });s.append(etiquetas);
     }caja.append(s);if(!mini)navegarComparativo(caja,s);
     if(!mini){
-      if(!genero){const valor=document.createElement("div");valor.className="valor-pais-mapa";const label=document.createElement("small");label.textContent="PAÍS";const strong=document.createElement("strong");strong.textContent=nacionalInsuficiente?window.SVIH_DATOS_INSUFICIENTES:formato(nacional);if(nacionalInsuficiente)strong.style.fontSize="12px";valor.append(label,strong);caja.append(valor);}
+      if(!genero){const valor=document.createElement("div");valor.className="valor-pais-mapa";const label=document.createElement("small");label.textContent="PAÍS";const strong=document.createElement("strong");strong.textContent=nacionalInsuficiente?textoInsuficiente:formato(nacional);if(nacionalInsuficiente)strong.style.fontSize="12px";valor.append(label,strong);caja.append(valor);}
       const superposicion=document.createElement("div");superposicion.className="controles-inferiores-mapa";
-      const leyenda=document.createElement("div");leyenda.className=genero?"leyenda-genero-mapa":"escala-mapa";const a=document.createElement("span"),b=document.createElement("span"),grad=document.createElement("i");a.textContent=formato(min);b.textContent=formato(max);if(genero)leyenda.textContent=leyendaGenero();else leyenda.append(a,grad,b);superposicion.append(leyenda);
+      const leyenda=document.createElement("div");leyenda.className=genero?"leyenda-genero-mapa":"escala-mapa";const a=document.createElement("span"),b=document.createElement("span"),grad=document.createElement("i");a.textContent=formato(min);b.textContent=formato(max);if(genero)leyenda.textContent=leyendaGenero();else leyenda.append(a,grad,b);if(tonos.length)grad.style.background=`linear-gradient(90deg, ${tonos.join(", ")})`;superposicion.append(leyenda);
       if(tituloExportacion)controlExportacion(superposicion,tituloExportacion,()=>({mapa:s.cloneNode(true),
-        leyenda:[genero?leyendaGenero():`Total país: ${(nacionalInsuficiente?window.SVIH_DATOS_INSUFICIENTES:formato(nacional))} · Gris claro: sin datos`,
+        leyenda:[genero?leyendaGenero():`Total país: ${(nacionalInsuficiente?textoInsuficiente:formato(nacional))} · Gris claro: sin datos`,
           "Fuente: SVIH / SISA · Cartografía: Natural Earth, IGN y GCBA"],
-        rango:!genero&&valores.length?[formato(min),formato(max),min===max]:null}));
+        rango:!genero&&valores.length?[formato(min),formato(max),min===max,...tonos]:null}));
       caja.append(superposicion);
     }
   };
