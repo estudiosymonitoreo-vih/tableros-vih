@@ -343,8 +343,21 @@
   const seleccionDemografica={Genero:"todos",Grupo_edad:"todas"};
   const sinFiltroDemografico=()=>seleccionDemografica.Genero==="todos"&&seleccionDemografica.Grupo_edad==="todas";
   const gruposEdad=["15-19","20-24","25-34","35-44","45-54","55-64","65 o más"];
-  const filasDemograficas=()=>(t.genero_edad||[]).filter(r=>
-    r.Genero===seleccionDemografica.Genero&&r.Grupo_edad===seleccionDemografica.Grupo_edad);
+  const datosDemograficos=t.genero_edad||[];
+  const claveTarv=r=>JSON.stringify([r.Periodo,normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion))]);
+  const territoriosTarv=new Map(datosDemograficos.filter(r=>r.Indicador==="N_TARV")
+    .map(r=>[claveTarv(r),{Provincia_atencion:r.Provincia_atencion,Periodo:r.Periodo}]));
+  function filasDemograficas(){
+    const filas=datosDemograficos.filter(r=>
+      r.Genero===seleccionDemografica.Genero&&r.Grupo_edad===seleccionDemografica.Grupo_edad);
+    const presentes=new Set(filas.filter(r=>r.Indicador==="N_TARV").map(claveTarv));
+    // Un cruce ausente vale cero si el territorio tiene recuentos desagregados
+    // para el corte. Una fila presente con valor reservado conserva su nulo.
+    for(const [clave,territorio] of territoriosTarv){
+      if(!presentes.has(clave))filas.push({...territorio,...seleccionDemografica,Indicador:"N_TARV",Valor:0});
+    }
+    return filas;
+  }
   const tonosGenero={varones:215,mujeres:335,mujeres_trans:275,varones_trans:170,otros:45};
   const tonosEdad=[28,63,105,150,195,245,305];
   function paletaDemografica(usandoTotal){
