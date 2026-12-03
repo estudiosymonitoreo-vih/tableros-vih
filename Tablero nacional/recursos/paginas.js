@@ -794,14 +794,14 @@
       const anios=[...disponibles].filter(anio=>disponibles.has(anio-1)).sort((a,b)=>a-b);
       if(!anios.length)return vacio(contenido);
       const territorial=etiquetaJurisdiccion(provincia());
-      const ancho=Math.max(260,contenido.clientWidth),alturaFila=83,alto=tipos.length*alturaFila+20;
+      const ancho=Math.max(260,contenido.clientWidth),alturaFila=83,ejeY=tipos.length*alturaFila+12,alto=ejeY+20;
       const pasoAnio=(ancho-66)/anios.length,x=i=>48+(i+.5)*pasoAnio;
       const titulo="Variación interanual de los indicadores de TARV";
       const grafico=sv("svg",{class:"grafico-svg evolucion-interanual-svg",viewBox:`0 0 ${ancho} ${alto}`,
         height:alto,role:"img","aria-label":titulo,"data-titulo-exportacion":titulo});
       anios.slice(1).forEach((_,i)=>{
         const limite=x(i)+pasoAnio/2;
-        grafico.append(sv("line",{x1:limite,x2:limite,y1:2,y2:alto-21,stroke:"#bfc7d4",
+        grafico.append(sv("line",{x1:limite,x2:limite,y1:2,y2:ejeY-13,stroke:"#bfc7d4",
           "stroke-width":.7,"stroke-opacity":.5}));
       });
       tipos.forEach((tipo,i)=>{
@@ -813,12 +813,18 @@
         if(!esPais)series.push({etiqueta:"País",valores:variacionTarv(pais,tipo,anios),color:colores[1]});
         barrasVariacionTarv(barras,series,anios,ancho,x);
       });
-      anios.forEach((anio,i)=>grafico.append(sv("text",{x:x(i),y:alto-8,"text-anchor":"middle",fill:"white","font-size":13},anio)));
+      anios.forEach((anio,i)=>grafico.append(sv("text",{x:x(i),y:ejeY,"text-anchor":"middle",fill:"white","font-size":13},anio)));
+      const indice2024=anios.indexOf(2024);
+      if(indice2024>=0){
+        grafico.append(sv("text",{x:x(indice2024),y:ejeY+13,"text-anchor":"middle",fill:"#dce6f4","font-size":10},"en relación a 2023"));
+      }
       contenido.append(grafico);
-      leyenda(contenido,esPais?["País"]:[territorial,"País"],esPais?[colores[1]]:colores);
+      const pie=el("div","evolucion-pie-interanual");
+      contenido.append(pie);
+      leyenda(pie,esPais?["País"]:[territorial,"País"],esPais?[colores[1]]:colores);
       if(d.corte&&!d.corte.endsWith("-12-31")){
         const [anio,mes,dia]=d.corte.split("-");
-        nota(contenido,`${anio} al ${dia}/${mes}/${anio}. La comparación usa los totales del tablero para cada año.`);
+        nota(pie,`${anio} al ${dia}/${mes}/${anio}. La comparación usa los totales del tablero para cada año.`);
       }
     }
     const encabezado=el("div","evolucion-encabezado"),resumen=el("section","evolucion-resumen"),indicadores=el("div","evolucion-indicadores");

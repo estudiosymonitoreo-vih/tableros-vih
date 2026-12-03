@@ -266,6 +266,9 @@ main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;paddin
 .evolucion-anual .evolucion-absoluta .leyenda{min-height:60px}
 .evolucion-anual .evolucion-contenido:not(.evolucion-absoluta) .leyenda{flex-direction:row;gap:10px}
 .evolucion-anual .evolucion-interanual-svg{display:block;width:100%;height:auto;flex:none}
+.evolucion-anual:has(.evolucion-pie-interanual){position:relative}
+.evolucion-anual:has(.evolucion-pie-interanual)>.descarga-grafico-svih{position:absolute;right:0;bottom:0}
+.evolucion-pie-interanual{margin-top:auto;padding-right:48px}
 .evolucion-rotulo{paint-order:stroke;stroke:var(--fondo-tablero);stroke-width:3px}
 .evolucion-valor{font-size:10px;font-weight:650;paint-order:stroke;stroke:var(--fondo-tablero);stroke-width:2px}
 .evolucion-anual .evolucion-contenido .nota{margin:1px 0}
