@@ -724,7 +724,17 @@ window.crearMapaSVIH = (() => {
     return texto;
   }
   const detalleGenero=(valores,formato)=>valores.map(v=>`${v.genero}: ${formato(v.valor)}`).join(' · ');
-  function navegarComparativo(caja, mapa, inicial={x:-79,y:21,w:36,h:48}) {
+  function encuadrar(coordenadasMapa, inicial, zoomPreferido) {
+    const puntos=coordenadasMapa.map(project);
+    const xs=puntos.map(p=>p[0]),ys=puntos.map(p=>p[1]);
+    const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+    const ancho=Math.max(.7,Math.max(...xs)-Math.min(...xs))*1.25;
+    const alto=Math.max(.7,Math.max(...ys)-Math.min(...ys))*1.25;
+    const zoom=Math.max(1,Math.min(zoomMaximo,zoomPreferido??Math.min(inicial.w/ancho,inicial.h/alto)));
+    const w=inicial.w/zoom,h=inicial.h/zoom;
+    return {vista:{x:cx-w/2,y:cy-h/2,w,h},zoom};
+  }
+  function navegarComparativo(caja, mapa, inicial={x:-79,y:21,w:36,h:48}, territorio) {
     const actualizarLimites=crearDetalleCartografico(mapa,mapa.querySelector('.valores-provinciales'));
     let vista={...inicial},zoom=1;
     mapa.setAttribute('tabindex','0');mapa.setAttribute('role','application');
@@ -734,8 +744,9 @@ window.crearMapaSVIH = (() => {
     const pintar=()=>{mapa.setAttribute('viewBox',`${vista.x} ${vista.y} ${vista.w} ${vista.h}`);caja.dataset.zoom=String(zoom);estado.textContent=zoom.toFixed(1)+'×';mapa.querySelectorAll('path:not([vector-effect="non-scaling-stroke"])').forEach(p=>{if(!p.dataset.grosor)p.dataset.grosor=p.getAttribute('stroke-width')||.12;p.setAttribute('stroke-width',Number(p.dataset.grosor)/zoom)});mapa.querySelectorAll('.valor-provincia').forEach(p=>{p.setAttribute('font-size',.94/zoom);p.setAttribute('stroke-width',.22/zoom)});ajustarRotulosRegionales(mapa,vista,zoom);actualizarLimites(vista);};
     const punto=(x,y)=>new DOMPoint(x,y).matrixTransform(mapa.getScreenCTM().inverse());
     function acercar(factor,centro={x:vista.x+vista.w/2,y:vista.y+vista.h/2}){const nuevo=Math.max(1,Math.min(zoomMaximo,zoom*factor)),k=zoom/nuevo;vista={x:centro.x+(vista.x-centro.x)*k,y:centro.y+(vista.y-centro.y)*k,w:vista.w*k,h:vista.h*k};zoom=nuevo;pintar();}
-    const restablecer=()=>{vista={...inicial};zoom=1;pintar()};
-    [['+','Acercar mapa',()=>acercar(2)],['−','Alejar mapa',()=>acercar(.5)],['⌂','Restablecer mapa de Argentina',restablecer]].forEach(([t,l,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',l);b.onclick=fn;controles.append(b)});controles.append(estado);caja.append(controles);
+    const destino=territorio?.geometry?encuadrar(coordenadas(territorio.geometry),inicial):{vista:inicial,zoom:1};
+    const restablecer=()=>{vista={...destino.vista};zoom=destino.zoom;pintar()};
+    [['+','Acercar mapa',()=>acercar(2)],['−','Alejar mapa',()=>acercar(.5)],['⌂',territorio?'Restablecer encuadre de '+territorio.id:'Restablecer encuadre del mapa',restablecer]].forEach(([t,l,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',l);b.onclick=fn;controles.append(b)});controles.append(estado);caja.append(controles);
     mapa.addEventListener('wheel',e=>{e.preventDefault();acercar(Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.004),punto(e.clientX,e.clientY))},{passive:false});
     mapa.addEventListener('dblclick',e=>{e.preventDefault();acercar(2,punto(e.clientX,e.clientY))});
     const punteros=new Map();let distancia=0;
@@ -778,7 +789,8 @@ window.crearMapaSVIH = (() => {
         if(r?.insuficiente)texto.append(svg('tspan',{x,'font-size':'.72em'},textoInsuficiente.replace(/ suficiente$/, '')),svg('tspan',{x,dy:'.9em','font-size':'.72em'},'suficiente'));
         texto.append(svg('title',{},`${f.id}: ${detalle(r)}`));etiquetas.append(texto);
       });s.append(etiquetas);
-    }caja.append(s);if(!mini)navegarComparativo(caja,s);
+    }caja.append(s);if(!mini)navegarComparativo(caja,s,undefined,
+      base.provincias.features.find(f=>normalizar(f.id)===normalizar(seleccion)));
     if(!mini){
       if(!genero){const valor=document.createElement("div");valor.className="valor-pais-mapa";const label=document.createElement("small");label.textContent="PAÍS";const strong=document.createElement("strong");strong.textContent=nacionalInsuficiente?textoInsuficiente:formato(nacional);if(nacionalInsuficiente)strong.style.fontSize="12px";valor.append(label,strong);caja.append(valor);}
       const superposicion=document.createElement("div");superposicion.className="controles-inferiores-mapa";
@@ -868,12 +880,16 @@ window.crearMapaSVIH = (() => {
     const jurisdiccion = normalizar(seleccion);
     const indiceProvincia = base.provincias.features.findIndex(f => normalizar(f.id) === jurisdiccion);
     const provinciaSeleccionada = base.provincias.features[indiceProvincia];
-    if(provinciaSeleccionada||(encuadrarPuntos&&validos.length)){
-      const coords=(encuadrarPuntos&&validos.length?validos.map(r=>[r.Longitud,r.Latitud]):coordenadas(provinciaSeleccionada.geometry)).map(project),xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]);
-      const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
-      let fw=Math.max(.7,Math.max(...xs)-Math.min(...xs))*1.25,fh=Math.max(.7,Math.max(...ys)-Math.min(...ys))*1.25;
-      const aspecto=width()/height();if(fw/fh<aspecto)fw=fh*aspecto;else fh=fw/aspecto;
-      zoom=Math.max(1,Math.min(zoomMaximo,normalizar(seleccion)==="ciudad de buenos aires"&&Number.isFinite(zoomCaba)?zoomCaba:inicial.w/fw));vista={x:cx-inicial.w/zoom/2,y:cy-inicial.h/zoom/2,w:inicial.w/zoom,h:inicial.h/zoom};
+    const codigoRegion = jurisdiccion.match(/^region sanitaria ([ivx]+)$/)?.[1];
+    const territorio = provinciaSeleccionada || base.regiones_sanitarias?.features.find(f =>
+      codigoRegion && normalizar(f.properties.region) === codigoRegion);
+    const preferido = jurisdiccion === claveCaba && Number.isFinite(zoomCaba) ? zoomCaba : undefined;
+    const puntosIniciales = encuadrarPuntos && validos.length ? validos.map(r=>[r.Longitud,r.Latitud]) : null;
+    const encuadreTerritorial = territorio ? encuadrar(coordenadas(territorio.geometry),inicial,preferido) : null;
+    const apertura = puntosIniciales ? encuadrar(puntosIniciales,inicial,preferido) : encuadreTerritorial;
+    const destino = encuadreTerritorial || (jurisdiccion !== "pais" && apertura) || {vista:inicial,zoom:1};
+    if(apertura){
+      vista={...apertura.vista};zoom=apertura.zoom;
       frame.dataset.foco=seleccion;
     }
     const tierra = svg("g", {class: "tierra-vecina"});
@@ -1022,7 +1038,8 @@ window.crearMapaSVIH = (() => {
     }
     boton("+", "Acercar mapa", () => acercar(2));
     boton("−", "Alejar mapa", () => acercar(.5));
-    boton("⌂", "Restablecer mapa de Argentina", () => {vista = {...inicial}; zoom = 1; popup.hidden = true; pintar();});
+    const restablecer = () => {vista = {...destino.vista}; zoom = destino.zoom; popup.hidden = true; tooltip.hidden = true; pintar();};
+    boton("⌂", territorio ? "Restablecer encuadre de " + seleccion : "Restablecer encuadre del mapa", restablecer);
     controles.append(estado); frame.append(controles, credito);
     map.addEventListener("wheel", e => {e.preventDefault(); const r = map.getBoundingClientRect(); acercar(Math.exp(-Math.max(-300, Math.min(300, e.deltaY)) * .004), e.clientX - r.left, e.clientY - r.top);}, {passive: false});
     map.addEventListener("dblclick", e => {e.preventDefault(); const r = map.getBoundingClientRect(); acercar(2, e.clientX - r.left, e.clientY - r.top);});
@@ -1046,16 +1063,13 @@ window.crearMapaSVIH = (() => {
       if (["+", "=", "-", "Home", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) e.preventDefault();
       if (e.key === "+" || e.key === "=") acercar(2);
       if (e.key === "-") acercar(.5);
-      if (e.key === "Home") {vista = {...inicial}; zoom = 1; pintar();}
+      if (e.key === "Home") restablecer();
       if (e.key === "ArrowLeft") vista.x -= vista.w * .1;
       if (e.key === "ArrowRight") vista.x += vista.w * .1;
       if (e.key === "ArrowUp") vista.y -= vista.h * .1;
       if (e.key === "ArrowDown") vista.y += vista.h * .1;
       if (e.key.startsWith("Arrow")) pintar();
     });
-    const codigoRegion = normalizar(seleccion).match(/^region sanitaria ([ivx]+)$/)?.[1];
-    const territorio = provinciaSeleccionada || base.regiones_sanitarias?.features.find(f =>
-      codigoRegion && normalizar(f.properties.region) === codigoRegion);
     if(tituloExportacion && territorio) {
       const esBuenosAires = jurisdiccion === "buenos aires";
       const esCaba = jurisdiccion === claveCaba;

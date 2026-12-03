@@ -187,3 +187,25 @@ main[data-vista=definiciones]>.barra-nacional>#acceso-provincial{display:none}
 .mapa-capa-control input:focus-visible+.mapa-capa-pista{outline:2px solid #fff;outline-offset:2px}
 .mapa-capa-control input:disabled+.mapa-capa-pista{opacity:.55}
 .mapa-capa-fuente{align-self:center;color:#d6e5f8;font-size:10px}
+
+.barra-nacional > .filtros-demograficos:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.filtros-demograficos label{display:flex;align-items:center;gap:5px}
+@media(min-width:700px){.barra-nacional > .filtros-demograficos:not([hidden]){margin-inline-start:8px}}
+main footer a.volver-tableros{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #8ba4c3;border-radius:4px;background:#344b70;color:#fff;text-decoration:none}
+main footer a.volver-tableros:hover{background:#45648e}
+main footer a.volver-tableros:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
+main footer .notas-principal{display:none;position:static;margin:0;min-width:0;font-weight:400}
+main[data-vista=general] footer .notas-principal{display:grid;row-gap:2px}
+main footer .notas-principal p{display:block}
+@media(min-width:700px){
+  main[data-vista=general] footer .notas-principal{order:2;margin-inline:14px}
+  main[data-vista=general] footer .version-tablero{order:3}
+}
+@media(max-width:699px){
+  main[data-vista=general] footer{flex-wrap:wrap}
+  main[data-vista=general] footer .notas-principal{order:3;flex-basis:100%}
+}
+@media(max-width:699px){.barra-nacional > .filtros-demograficos:not([hidden]){flex-basis:100%;order:1}}
+main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;padding:6px 10px;border:1px solid #758faf;border-radius:4px;background:#252e50;color:#eef4ff}
+.barra-nacional .filtros-demograficos select:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
+@media(max-width:699px){main[data-vista] .barra-nacional .filtros-demograficos select{width:auto;max-width:100%}}

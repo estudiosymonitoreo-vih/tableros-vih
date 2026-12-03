@@ -903,7 +903,7 @@
         window.mostrarDefinicionIndicadorSVIH(definicion,cfg.id,t.definiciones);
         const alcance=/jurisdicción|provincia/i.test(cfg.titulo)?", Argentina":" según jurisdicción, Argentina";
         window.crearMapaComparativoSVIH(mapaHost,rows,{formato,nacional:insuficiente(pais)?null:valor(pais),nacionalInsuficiente:insuficiente(pais),
-          colorEscala:paleta?.mapa,tituloExportacion:`${cfg.titulo}${alcance} · Corte: ${d.fecha}`});
+          seleccion:provincia(),colorEscala:paleta?.mapa,tituloExportacion:`${cfg.titulo}${alcance} · Corte: ${d.fecha}`});
         indicadorMapa=cfg.id;
       }
       const ordenadas=rows.slice().sort((a,b)=>{
