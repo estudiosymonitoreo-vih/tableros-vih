@@ -10,6 +10,7 @@ window.porcentajePerdidaSeguimientoSVIH = ({N_TARV, perdidos_90_179, perdidos_18
 
 // Correspondencia literal del CASE de Looker Studio provisto por la persona usuaria.
 window.SVIH_ETIQUETAS_INDICADORES = Object.freeze({
+  "Variación_TARV": "Variación interanual de las personas en TARV",
   N_TARV: "N° de personas en tratamiento antirretroviral (TARV)",
   N_TARV_criterio_OMS: "N° de personas en TARV (criterio OMS)",
   N_prep: "N° de personas en PrEP",
@@ -66,7 +67,7 @@ window.opcionesMapaGeneroSVIH = id => window.SVIH_GENEROS_TARV.map(([clave,gener
 window.valoresGeneroSVIH = (fila, id) => window.SVIH_GENEROS_TARV.map(([clave,genero,icono]) => ({
   genero,icono,valor:fila?.[id+"_"+clave]??null
 }));
-window.esPorcentajeIndicadorSVIH = (id,etiqueta) => id === "Prop_con_info_cd4" || String(etiqueta).startsWith("%");
+window.esPorcentajeIndicadorSVIH = (id,etiqueta) => ["Prop_con_info_cd4","Variación_TARV"].includes(id) || String(etiqueta).startsWith("%");
 window.esPromedioLaboratorioSVIH = id => id === "Prom_CV_2026" || id === "Prom_CD4_2026";
 
 const titulosDefinicionesSVIH = {
@@ -88,6 +89,7 @@ const titulosDefinicionesSVIH = {
 };
 
 const textosDefinicionesSVIH = {
+  "Variación_TARV": ["Cambio porcentual de las personas en TARV respecto de las que estaban en TARV hace un año. Si el valor de hace un año es cero o falta, la variación queda sin dato."],
   Porc_caducados: ["Entre las personas en TARV al corte, porcentaje cuya medicación de la última dispensa ya se venció.", "El indicador depende de la oportunidad de carga de las dispensas."],
   Prop_notificados: ["Porcentaje de personas en TARV al corte con notificación en el Sistema Nacional de Vigilancia de la Salud (SNVS)."],
   Prop_caso_confirmado: ["Porcentaje de personas en TARV al corte con caso de VIH confirmado en el SNVS."],
@@ -157,3 +159,10 @@ window.colorInformacionCargaViralSVIH = valor => {
   const inicio = [158, 217, 250], fin = [255, 140, 0];
   return `rgb(${inicio.map((canal, i) => Math.round(canal + avance * (fin[i] - canal))).join(', ')})`;
 };
+
+
+const indicadoresSinBrechaSVIH = new Set([
+  "N_TARV", "N_TARV_criterio_OMS", "Porc_en_TARV", "Prop_residentes",
+  "N_instituciones_disp_TARV", "revincular", "PreP", "N_prep", "N_VIH_seguimiento_2026"
+]);
+window.admiteBrechaSVIH = id => !indicadoresSinBrechaSVIH.has(id);

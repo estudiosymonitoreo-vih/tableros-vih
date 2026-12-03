@@ -209,3 +209,42 @@ main footer .notas-principal p{display:block}
 main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;padding:6px 10px;border:1px solid #758faf;border-radius:4px;background:#252e50;color:#eef4ff}
 .barra-nacional .filtros-demograficos select:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
 @media(max-width:699px){main[data-vista] .barra-nacional .filtros-demograficos select{width:auto;max-width:100%}}
+
+.selector-brecha {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .8rem;
+}
+.filtros-demograficos .selector-brecha[hidden] { display: none; }
+.selector-brecha select { min-width: 0; }
+.orden-historico:has(.selector-brecha) { min-width: 0; }
+.seleccion-demografica:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (min-width: 700px) {
+  main#principal > header > .logo-institucional { top: -17px; }
+}
+
+@media (min-width: 700px) {
+  main[data-vista=historico] .pagina > .historico-grafico {
+    top: 48px;
+    right: 112px;
+    height: 390px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px;
+    gap: 8px;
+  }
+  .historico-grafico > .descarga-grafico-svih {
+    align-self: end;
+    z-index: 1;
+    padding: 0;
+  }
+  main[data-vista=historico] .pagina > .definicion-indicador-al-pie {
+    top: 448px;
+  }
+}
