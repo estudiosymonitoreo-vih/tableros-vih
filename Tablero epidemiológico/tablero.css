@@ -370,7 +370,7 @@ main{padding:8px 18px 8px}header{height:42px;padding-bottom:4px;border-bottom-wi
 .tablero-portada header{height:90px}
 .tablero-portada .logo-institucional{width:min(480px,50vw);height:92px}
 .tablero-portada .titulo-vista{height:auto;overflow:visible;position:static;width:auto;clip-path:none;padding:6px 0}
-.tablero-portada .titulo-vista h2{font-size:clamp(19px,2vw,30px);font-weight:700}
+.tablero-portada .titulo-vista h2{font-size:clamp(38px,4vw,60px);font-weight:700}
 #navegacion button[data-pagina=resumen]{--fondo-solapa:#284a70;font-weight:700}
 .tablero-portada #contenido{overflow-y:auto}
 .portada-resumen{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
