@@ -278,7 +278,10 @@ window.crearMapaSVIH = (() => {
             }
           }
           const fecha=document.querySelector("#fecha")?.textContent.replace(/^(?:Fecha|Corte):\s*/i,"").trim();
-          if(fecha)leyenda.push("Fecha de corte: "+fecha);
+          const notaInteranual=original.matches(".evolucion-interanual-svg")?
+            panel.querySelector(".evolucion-contenido .nota")?.textContent.trim():null;
+          if(notaInteranual)leyenda.push(notaInteranual);
+          else if(fecha)leyenda.push("Fecha de corte: "+fecha);
           await exportarImagen(copiarGrafico(original),[titulo,...contexto].join(" · "),
             [...leyenda,"Fuente: SVIH / SISA"],3,null,true);
         }catch{

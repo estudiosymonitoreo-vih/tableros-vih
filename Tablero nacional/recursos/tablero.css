@@ -248,3 +248,37 @@ main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;paddin
     top: 448px;
   }
 }
+
+.pagina .evolucion-encabezado .titulo-pagina{position:static;height:auto;margin:0;line-height:1.1}
+.evolucion-encabezado .evolucion-resumen{grid-area:auto;border:0;padding:0}
+.evolucion-encabezado .evolucion-indicadores{gap:8px}
+.evolucion-encabezado .evolucion-recuentos{gap:5px;padding-inline:4px}
+.evolucion-encabezado .evolucion-resumen .numero-indicador{font-size:27px}
+.evolucion-encabezado .evolucion-resumen .rotulo{min-height:0;font-size:11px}
+.evolucion-encabezado .evolucion-perdida-etiqueta{font-size:11px}
+.evolucion-encabezado .evolucion-perdida{display:flex;flex-direction:column}
+.evolucion-encabezado .evolucion-perdida .numero-indicador{order:-1}
+.evolucion-selector{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.evolucion-selector button{font:inherit;font-size:12px;color:inherit;background:transparent;border:1px solid #829dbb;padding:4px 8px;cursor:pointer}
+.evolucion-selector button[aria-pressed=true]{background:#40577a}
+.evolucion-anual .evolucion-contenido{display:flex;flex:1;min-height:0;min-width:0;flex-direction:column}
+.evolucion-anual .evolucion-contenido .leyenda{padding:2px 0;margin:0;min-height:0}
+.evolucion-anual .evolucion-absoluta .leyenda{min-height:60px}
+.evolucion-anual .evolucion-contenido:not(.evolucion-absoluta) .leyenda{flex-direction:row;gap:10px}
+.evolucion-anual .evolucion-interanual-svg{display:block;width:100%;height:auto;flex:none}
+.evolucion-rotulo{paint-order:stroke;stroke:var(--fondo-tablero);stroke-width:3px}
+.evolucion-valor{font-size:10px;font-weight:650;paint-order:stroke;stroke:var(--fondo-tablero);stroke-width:2px}
+.evolucion-anual .evolucion-contenido .nota{margin:1px 0}
+@media(min-width:700px){
+  main[data-vista=evolucion] #vista-pagina{top:181px;height:auto}
+  .pagina .evolucion-encabezado{display:grid;grid-template-columns:280px minmax(0,1fr);gap:12px;align-items:start;margin-bottom:8px}
+  .evolucion-encabezado .evolucion-resumen{grid-column:2;grid-row:1}
+  .pagina .diseno-evolucion{height:460px;grid-template-columns:480px minmax(0,1fr) minmax(0,1fr);grid-template-rows:232px 216px;grid-template-areas:"anual flujo cohorte" "anual mensual mensual"}
+  .pagina .diseno-evolucion .evolucion-anual{margin-top:0}
+}
+@media(max-width:699px){
+  .pagina .evolucion-encabezado{display:grid;gap:10px;margin:15px 0}
+  .evolucion-encabezado .evolucion-resumen .numero-indicador{font-size:20px}
+  .evolucion-encabezado .evolucion-resumen .mini{min-height:0}
+  .evolucion-anual .evolucion-absoluta{min-height:330px}
+}
