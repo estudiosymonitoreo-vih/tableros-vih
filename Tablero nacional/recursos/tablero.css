@@ -195,10 +195,10 @@ main footer a.volver-tableros{display:inline-flex;align-items:center;gap:6px;pad
 main footer a.volver-tableros:hover{background:#45648e}
 main footer a.volver-tableros:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
 main footer .notas-principal{display:none;position:static;margin:0;min-width:0;font-weight:400}
-main[data-vista=general] footer .notas-principal{display:grid;gap:6px 12px}
+main[data-vista=general] footer .notas-principal{display:grid;row-gap:2px}
 main footer .notas-principal p{display:block}
 @media(min-width:700px){
-  main[data-vista=general] footer .notas-principal{order:2;grid-template-columns:2fr 1fr;margin-inline:14px}
+  main[data-vista=general] footer .notas-principal{order:2;margin-inline:14px}
   main[data-vista=general] footer .version-tablero{order:3}
 }
 @media(max-width:699px){
