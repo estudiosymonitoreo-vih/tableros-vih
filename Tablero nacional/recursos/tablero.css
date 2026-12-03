@@ -191,6 +191,9 @@ main[data-vista=definiciones]>.barra-nacional>#acceso-provincial{display:none}
 .barra-nacional > .filtros-demograficos:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .filtros-demograficos label{display:flex;align-items:center;gap:5px}
 @media(min-width:700px){.barra-nacional > .filtros-demograficos:not([hidden]){margin-inline-start:8px}}
+main footer a.volver-tableros{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #8ba4c3;border-radius:4px;background:#344b70;color:#fff;text-decoration:none}
+main footer a.volver-tableros:hover{background:#45648e}
+main footer a.volver-tableros:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
 @media(max-width:699px){.barra-nacional > .filtros-demograficos:not([hidden]){flex-basis:100%;order:1}}
 main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;padding:6px 10px;border:1px solid #758faf;border-radius:4px;background:#252e50;color:#eef4ff}
 .barra-nacional .filtros-demograficos select:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
