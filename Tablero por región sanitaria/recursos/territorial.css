@@ -48,3 +48,18 @@
 .tp-mapa-pep .interior{padding:0}
 .tp-mapa-pep .mapa-interactivo{width:100%;height:100%}
 @media(max-width:900px){.tp-mapa-pep .mapa-interactivo{height:280px}}
+
+.territorial #descargar-informe-territorial {
+  justify-self: start;
+  padding: 6px 13px;
+  min-height: 32px;
+  border: 1px solid #8ed6fb;
+  border-radius: 4px;
+  background: #9ed9fa;
+  color: #182d49;
+  font-size: 14px;
+  font-weight: 700;
+}
+.territorial #descargar-informe-territorial:enabled:hover {
+  background: #cbeeff;
+}

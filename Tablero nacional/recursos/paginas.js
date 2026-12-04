@@ -14,6 +14,49 @@
   const etiquetaJurisdiccion=v=>ordenJurisdiccion(v)===1?'Ciudad de Buenos Aires':ordenJurisdiccion(v)===2?'Buenos Aires':v;
   const provincia=()=>$("provincia").value;
   const filas=id=>(t[id]||[]).filter(r=>r.Provincia_atencion===provincia());
+  const botonInforme=$("descargar-informe-provincial");
+  function conectarInformeLocal(boton, jurisdiccion, corte, carpeta, carpetaRegional = null) {
+    const ambitoRegional=v=>carpetaRegional!==null && /^Región Sanitaria [IVX]+$/.test(v);
+    function rutaInformeLocal(){
+      const ambito=jurisdiccion(), regional=ambitoRegional(ambito);
+      const catalogo=regional?window.svihInformesRegionales:window.svihInformesLocales;
+      if(!catalogo || catalogo.corte!==corte || !catalogo.archivos || !Object.hasOwn(catalogo.archivos,ambito))return null;
+      const archivo=catalogo.archivos[ambito];
+      if(typeof archivo!=="string" || !archivo.startsWith(corte+"/") ||
+         !/^\d{4}-\d{2}-\d{2}\/[a-f0-9]{16}\/informe-svih-[a-z0-9-]+\.pdf$/.test(archivo))return null;
+      return (regional?carpetaRegional:carpeta)+archivo;
+    }
+    function actualizar(){
+      const ruta=rutaInformeLocal();
+      boton.disabled=!ruta;
+      boton.title=ruta?"Descargar informe de "+jurisdiccion():"Informe no disponible para esta jurisdicción y corte";
+    }
+    boton.addEventListener("click",()=>{
+      const ruta=rutaInformeLocal();
+      if(!ruta)return;
+      const enlace=el("a");
+      enlace.href=ruta;
+      enlace.target="_blank";
+      enlace.rel="noopener";
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+    });
+    if(corte && (location.protocol==="file:" || ["localhost","127.0.0.1","[::1]"].includes(location.hostname) ||
+      (location.origin==="https://estudiosymonitoreo-vih.github.io" && location.pathname.startsWith("/tableros-vih/")))){
+      const version=Date.now();
+      for(const base of [carpeta,carpetaRegional].filter(Boolean)){
+        const catalogo=el("script");
+        catalogo.src=base+"catalogo.js?v="+version;
+        catalogo.addEventListener("load",actualizar);
+        document.head.append(catalogo);
+      }
+    }
+    actualizar();
+    return actualizar;
+  }
+  const actualizarBotonInforme=botonInforme && conectarInformeLocal(botonInforme,provincia,
+    d.demostracion?null:d.corte,"Informes/");
   // Editorial 3.0: navegación dentro del lienzo para escalar junto al contenido, sin restar una barra lateral.
   const main=document.querySelector("main"),viewport=el("div","reporte-viewport");main.querySelector("header").after(document.querySelector("aside"));main.querySelector("footer").append(document.querySelector(".volver-tableros"));main.before(viewport);viewport.append(main);
   function dimensionar(){const movil=innerWidth<700,ancho=innerWidth-32,escala=movil?1:Math.min(ancho/1366,Math.max(1,innerHeight-24)/768);main.style.transform=movil?"none":`scale(${escala})`;viewport.style.width=movil?"100%":`${1366*escala}px`;viewport.style.height=movil?"auto":`${768*escala}px`;}
@@ -377,7 +420,7 @@
     }
     host.hidden=!host.childElementCount;
   }
-  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero};
+  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal};
   if(d.ambito&&d.ambito!=="nacional"){window.addEventListener("resize",dimensionar);return;}
   const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const home=el("div","pagina pagina-principal");home.id="vista-general";
@@ -385,7 +428,7 @@
   const mini=el("div");mini.id="mini-mapa";home.append(mini);window.crearMapaComparativoSVIH(mini,[],{mini:true,seleccion:provincia()});
   const notas=el("div","notas-principal");notas.append(el("p",null,"(*) Los indicadores epidemiológicos corresponden a información suministrada por todos los subsistemas de salud al SNVS. TARV y PrEP corresponden al subsector público."),el("p",null,"(**) Si la fecha de actualización es previa al 30/6 del año, se toma el último mes procesado."));main.querySelector("footer").append(notas);
   const otras=el("div","pagina");otras.id="vista-pagina";home.after(otras);
-  const paginas=[["general","Principales indicadores"],["perfil","Perfil"],["tratamiento","Tratamiento"],["evolucion","Evolución TARV"],["laboratorio","Laboratorio"],["prep","PrEP"],["pep","PeP"],["comparativo","Mapeo de datos"],["historico","Evolución y comparación"],["definiciones","Definiciones"]];
+  const paginas=[["general","Principales indicadores"],["perfil","Perfil"],["tratamiento","Tratamiento"],["evolucion","Evolución TARV"],["laboratorio","Laboratorio"],["prep","PrEP"],["pep","PeP"],["comparativo","Mapeo de datos"],["historico","Evolución y comparación"],["definiciones","Informe y definiciones"]];
   function definicionesPorSolapa(filas){
     const campo="PÁGINA DEL TABLERO";
     const nombresHistoricos=new Map([
@@ -1240,6 +1283,8 @@
   const titulos={perfil:"Perfil de las personas con VIH que están en TARV",tratamiento:"Características del TARV",evolucion:"Evolución del TARV",laboratorio:"Carga viral y CD4",prep:"Personas en PrEP",pep:"Profilaxis post exposición",comparativo:"Mapeo de datos",historico:"Evolución indicadores y comparador interjurisdiccional",definiciones:"Definición de indicadores"};
   function mostrar(){
     main.dataset.vista=activa;
+    botonInforme.hidden=activa!=="definiciones";
+    actualizarBotonInforme();
     controlesComparacion.hidden=activa!=="comparativo"&&activa!=="historico";
     controlesComparacion.querySelector(".selector-brecha")?.remove();
     home.hidden=activa!=="general";otras.hidden=activa==="general";nav.querySelectorAll("a").forEach(a=>{a.classList.toggle("activo",a.dataset.pagina===activa);if(a.dataset.pagina===activa)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});

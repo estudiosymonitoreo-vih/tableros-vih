@@ -162,9 +162,21 @@ aside{overflow-y:auto;scrollbar-width:thin}
 .acceso-regiones[hidden]{display:none}
 main>.barra.barra-nacional{display:flex;left:28px;right:28px;top:137px}
 main>.barra.barra-nacional>#fecha{position:static;margin:0 0 0 auto;text-align:right}
-main:is([data-vista=comparativo],[data-vista=historico],[data-vista=definiciones])>.barra-nacional>
+main:is([data-vista=comparativo],[data-vista=historico])>.barra-nacional>
   :is(label,select,#restablecer,#acceso-regiones-sanitarias),
-main[data-vista=definiciones]>.barra-nacional>#acceso-provincial{display:none}
+main[data-vista=definiciones]>.barra-nacional>
+  :is(#restablecer,#acceso-regiones-sanitarias,#acceso-provincial){display:none}
+.barra-nacional>#descargar-informe-provincial[hidden]{display:none}
+main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial{
+  min-height:32px;padding:5px 14px;border:1px solid #bce7ff;border-radius:5px;
+  background:#9ed9fa;color:#14283e;font-size:14px;font-weight:700;opacity:1;cursor:not-allowed;
+}
+main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:enabled{cursor:pointer}
+main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:enabled:hover,
+main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:focus-visible{background:#cbeeff}
+@media(max-width:699px){
+  main[data-vista=definiciones]>.barra-nacional{height:auto;min-height:34px;flex-wrap:wrap}
+}
 @media(max-width:699px){main>.barra.barra-nacional{position:relative;inset:auto}}
 @media(min-width:700px){.territorial .filtros-territoriales:has(.acceso-regiones:not([hidden])){right:168px;grid-template-columns:340px minmax(0,1fr) auto}}
 .territorial .filtros-territoriales:has(.acceso-regiones:not([hidden])){flex-wrap:wrap}
