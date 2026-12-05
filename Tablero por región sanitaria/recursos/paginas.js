@@ -126,6 +126,7 @@
     if(new Set(a.map(r=>JSON.stringify([r[x],serie?r[serie]:""]))).size!==a.length){nota(host,"Hay claves duplicadas en la fuente; no se agregaron valores.");return;}
     const territorial=!!host.closest('.territorial'),historico=!!host.closest('.historico-grafico'),cs=paleta?ss.map((_,i)=>paleta.barra(i,ss.length)):historico?["#f6a04d","#4285f4","#ae7ce5","#86bbc0"]:colores;
     const anualTarv=!!host.closest('.evolucion-absoluta'),anualPrep=!!host.closest('.es-prep .profilaxis-anual'),anualPep=!!host.closest('.es-pep .profilaxis-anual'),reserva=anualTarv?88:anualPrep?56:anualPep?20:serie?32:12;
+    const anualTerritorial=horizontal&&!!host.closest('.tg-anual');
     const perfilMediana=!!host.closest('.perfil-mediana'),comparadorTerritorial=!!host.closest('.tc-grafico');
     const rankingRegional=horizontal&&!!host.closest('.mapa-regional-grid');
     const etiquetasCompactas=etiquetasHorizontales||comparadorTerritorial;
@@ -150,7 +151,7 @@
     const anchoBrecha=brechaHorizontal?Math.max(formato(-brecha.limite).length,
       formato(brecha.limite).length)*7+12:0;
     const reservaVertical=tituloVista&&!territorial?24:(perfilMediana?0:reserva)+(historico?14:0);
-    const W=Math.max(brechaHorizontal?170+2*anchoBrecha+100:200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-reservaVertical,host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTarv||anualPrep?45:Math.min(170,W*.38))+anchoBrecha:52,right=horizontal?Math.max(58,anchoBrecha):26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:anualTarv?38:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
+    const W=Math.max(brechaHorizontal?170+2*anchoBrecha+100:200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-reservaVertical,host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTerritorial?39:anualTarv||anualPrep?45:Math.min(170,W*.38))+anchoBrecha:52,right=horizontal?Math.max(58,anchoBrecha):26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:anualTarv?38:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
     const magnitudes=[...a.map(r=>r[y]),...lineasPais.map(r=>r.valor)].filter(numeric);
     const bruto=Math.max(0,...magnitudes),pot=10**Math.floor(Math.log10(bruto/4||1)),salto=[1,2,2.5,5,10].find(z=>z*pot>=bruto/4)*pot;
     const max=pct?100:Math.ceil(bruto/(salto||1))*(salto||1),min=Math.min(0,...magnitudes);
@@ -160,6 +161,7 @@
     const unit=v=>estricta&&v===0?0:(trans(v)-lo)/(hi-lo||1);
     const notaUnidad=brecha?.unidad==="pp"?"pp = puntos porcentuales de diferencia con valor nacional":null;
     const s=sv("svg",{viewBox:`0 0 ${W} ${H+(notaUnidad?28:0)}`,class:"grafico-svg",role:"img","aria-label":tituloVista||host.parentElement.querySelector("h3")?.textContent||"Gráfico"});
+    if(anualTerritorial)s.setAttribute('preserveAspectRatio','xMinYMid meet');
     if(historico){s.style.minWidth=W+'px';host.style.overflowX=limitarBarras?'scroll':'auto';host.classList.add('comparador-desplazable');host.tabIndex=0;host.setAttribute('aria-label',`Gráfico de comparación; hasta ${maxBarrasVisibles} ${comparadorHospital?'instituciones':'barras'} visibles. Desplazar horizontalmente para ver las restantes.`);}
     if(host.closest(".perfil-residencia")){s.style.minHeight=H+"px";s.style.flex="none";}
     const ticks=estricta?Array.from({length:Math.max(1,Math.round(hi-lo)+1)},(_,i)=>lo+i):(horizontal&&W<280?[0,2,4]:[0,1,2,3,4]).map(i=>lo+(hi-lo)*i/4);
