@@ -239,6 +239,38 @@ window.crearMapaSVIH = (() => {
     return dibujo;
   }
 
+  function rotularDonaGenero(dibujo) {
+    dibujo.setAttribute("viewBox","0 0 450 315");
+    const centroX=165,centroY=199,anillo=svg("g",{transform:"translate(15 79)"});
+    const porciones=[...dibujo.querySelectorAll("circle[data-categoria]")];
+    const chicas=[];
+    let acumulado=0;
+    dibujo.append(anillo);
+    for(const porcion of porciones){
+      anillo.append(porcion);
+      const proporcion=Number(porcion.dataset.porcentaje)/100;
+      const angulo=(acumulado+proporcion/2)*2*Math.PI-Math.PI/2;
+      acumulado+=proporcion;
+      const texto=porcion.querySelector("title").textContent;
+      if(proporcion<.15){
+        chicas.push({angulo,texto,color:porcion.getAttribute("stroke")});
+        continue;
+      }
+      const x=centroX+83*Math.cos(angulo),y=centroY+83*Math.sin(angulo);
+      const separador=texto.lastIndexOf(": ");
+      const rotulo={x,fill:"#18284b","text-anchor":"middle","font-family":"Arial, sans-serif","font-size":12,"font-weight":700};
+      dibujo.append(svg("text",{...rotulo,y:y-2},texto.slice(0,separador)),
+        svg("text",{...rotulo,y:y+12},texto.slice(separador+2)));
+    }
+    chicas.forEach(({angulo,texto,color},i)=>{
+      const x=centroX+110*Math.cos(angulo),y=centroY+110*Math.sin(angulo);
+      const fila=16+i*14,quiebre=centroX+116*Math.cos(angulo);
+      dibujo.append(svg("polyline",{points:`${x},${y} ${quiebre},${fila-4} 302,${fila-4}`,fill:"none",stroke:color,"stroke-width":1}),
+        svg("text",{x:307,y:fila,fill:"#fff","font-family":"Arial, sans-serif","font-size":11},texto));
+    });
+    return dibujo;
+  }
+
   function agregarDescargasGraficos() {
     for(const [grafico,pie] of piesGraficos){
       if(!grafico.isConnected){pie.remove();piesGraficos.delete(grafico);}
@@ -271,18 +303,14 @@ window.crearMapaSVIH = (() => {
           const leyenda=[...panel.querySelectorAll(".leyenda > span")].map(item=>({
             texto:item.textContent.trim(),color:item.querySelector("i")?.style.background
           }));
-          if(panel.matches(".perfil-genero")){
-            for(const porcion of original.querySelectorAll("circle[data-categoria]")){
-              const texto=porcion.querySelector("title")?.textContent;
-              if(texto)leyenda.push({texto,color:porcion.getAttribute("stroke")});
-            }
-          }
+          const copia=copiarGrafico(original);
+          const dibujo=panel.matches(".perfil-genero")?rotularDonaGenero(copia):copia;
           const fecha=document.querySelector("#fecha")?.textContent.replace(/^(?:Fecha|Corte):\s*/i,"").trim();
           const notaInteranual=original.matches(".evolucion-interanual-svg")?
             panel.querySelector(".evolucion-contenido .nota")?.textContent.trim():null;
           if(notaInteranual)leyenda.push(notaInteranual);
           else if(fecha)leyenda.push("Fecha de corte: "+fecha);
-          await exportarImagen(copiarGrafico(original),[titulo,...contexto].join(" · "),
+          await exportarImagen(dibujo,[titulo,...contexto].join(" · "),
             [...leyenda,"Fuente: SVIH / SISA"],3,null,true);
         }catch{
           boton.textContent="Reintentar";
