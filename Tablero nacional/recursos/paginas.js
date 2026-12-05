@@ -753,13 +753,19 @@
     const resumen=panel(g,'Personas en TARV','perfil-resumen'),hero=el('div','perfil-total');hero.append(el('strong',null,f(general().N_TARV)),el('span',null,'personas en TARV'));resumen.append(hero);
     const grupos=[['Varones',['Varón CIS','Varón cis','Varón']],['Mujeres',['Mujer CIS','Mujer cis','Mujer']],['Mujeres trans',['Mujer trans']],['Varones trans',['Varón trans']],['Otros',['Otros','Otro']],['Sin información',['Desconocido','SD']]];
     const cifras=el('div','cifras-genero');grupos.forEach(([nombre,aliases])=>{const r=filas('genero').find(r=>aliases.includes(r.Genero)),c=el('div');c.append(el('small',null,nombre),el('strong',null,f(r?.Casos)));cifras.append(c)});resumen.append(cifras);
-    const composicion=panel(g,'Distribución por género','perfil-genero'),ring=el('div','genero-ring'),lista=el('div','genero-leyenda');composicion.append(ring,lista);dona(ring,filas('genero'),'Genero','Casos','Porcentaje');ring.querySelector('.leyenda')?.remove();
+    const porcentaje=r=>numeric(r?.Porcentaje)?f(r.Porcentaje,1)+'%':'—';
+    const ceroVisible=porcentaje({Porcentaje:0});
+    const datosGenero=filas('genero').filter(r=>porcentaje(r)!==ceroVisible);
+    const composicion=panel(g,'Distribución por género','perfil-genero'),ring=el('div','genero-ring'),lista=el('div','genero-leyenda');
+    composicion.append(ring,lista);
+    dona(ring,datosGenero,'Genero','Casos','Porcentaje');
+    ring.querySelector('.leyenda')?.remove();
     const dibujo=ring.querySelector('svg');dibujo?.querySelectorAll('text').forEach(e=>e.remove());
     const paleta=['#9ed9fa','#f1ac60','#b2a0dd','#75c3ca','#bfdceb','#edf2f8'];
-    const datosGenero=filas('genero');
-    const porcentaje=r=>numeric(r?.Porcentaje)?f(r.Porcentaje,1)+'%':'—';
     grupos.forEach(([nombre,aliases],i)=>{
-      const r=datosGenero.find(r=>aliases.includes(r.Genero)),linea=el('div'),muestra=el('i');
+      const r=datosGenero.find(r=>aliases.includes(r.Genero));
+      if(!r)return;
+      const linea=el('div'),muestra=el('i');
       muestra.style.background=paleta[i];
       linea.append(muestra,el('span',null,nombre),el('span',null,porcentaje(r)));
       lista.append(linea);
