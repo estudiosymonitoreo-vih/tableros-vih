@@ -196,12 +196,16 @@ main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:focu
 .perfil-mediana .caja-edad:focus rect{stroke:#ffcf73;stroke-width:2}
 
 /* Transferir al gráfico de edad la altura retirada del anillo de género. */
+.diseno-perfil .genero-leyenda>div{grid-template-columns:10px minmax(0,1fr) auto}
 @media(min-width:700px){
   .diseno-perfil{--altura-cedida-genero:29.625px}
   .diseno-perfil>.perfil-genero{margin-bottom:var(--altura-cedida-genero)}
   .diseno-perfil>.perfil-mediana{margin-top:calc(-1 * var(--altura-cedida-genero))}
-  .diseno-perfil .genero-ring,.diseno-perfil .genero-ring .dona-svg{height:88.875px}
-  .diseno-perfil .genero-leyenda{gap:2px}
+  .diseno-perfil .perfil-genero .interior{grid-template-rows:minmax(0,1fr)}
+  .diseno-perfil .genero-ring{height:88.875px;max-height:100%}
+  .diseno-perfil .genero-ring .dona-svg{height:100%}
+  .diseno-perfil .genero-leyenda{gap:1px}
+  .diseno-perfil .genero-leyenda>div{line-height:1}
 }
 @media(max-width:699px){
   .diseno-perfil>.perfil-genero{height:386.25px}

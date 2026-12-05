@@ -756,8 +756,20 @@
     const composicion=panel(g,'Distribución por género','perfil-genero'),ring=el('div','genero-ring'),lista=el('div','genero-leyenda');composicion.append(ring,lista);dona(ring,filas('genero'),'Genero','Casos','Porcentaje');ring.querySelector('.leyenda')?.remove();
     const dibujo=ring.querySelector('svg');dibujo?.querySelectorAll('text').forEach(e=>e.remove());
     const paleta=['#9ed9fa','#f1ac60','#b2a0dd','#75c3ca','#bfdceb','#edf2f8'];
-    grupos.forEach(([nombre,aliases],i)=>{const r=filas('genero').find(r=>aliases.includes(r.Genero)),linea=el('div'),muestra=el('i');muestra.style.background=paleta[i];linea.append(muestra,el('span',null,nombre),el('strong',null,f(r?.Casos)),el('span',null,numeric(r?.Porcentaje)?f(r.Porcentaje,1)+'%':'—'));lista.append(linea)});
-    dibujo?.querySelectorAll('circle').forEach((c,i)=>c.setAttribute('stroke',paleta[i%paleta.length]));
+    const datosGenero=filas('genero');
+    const porcentaje=r=>numeric(r?.Porcentaje)?f(r.Porcentaje,1)+'%':'—';
+    grupos.forEach(([nombre,aliases],i)=>{
+      const r=datosGenero.find(r=>aliases.includes(r.Genero)),linea=el('div'),muestra=el('i');
+      muestra.style.background=paleta[i];
+      linea.append(muestra,el('span',null,nombre),el('span',null,porcentaje(r)));
+      lista.append(linea);
+    });
+    dibujo?.querySelectorAll('circle[data-categoria]').forEach(c=>{
+      const categoria=c.dataset.categoria,r=datosGenero.find(r=>r.Genero===categoria);
+      const i=grupos.findIndex(([,aliases])=>aliases.includes(categoria));
+      if(i>=0)c.setAttribute('stroke',paleta[i]);
+      c.querySelector('title').textContent=`${i>=0?grupos[i][0]:categoria}: ${porcentaje(r)}`;
+    });
     tablaEditorial(panel(g,'Residencia de las personas en TARV','perfil-localidades'),participacion(filas('localidades'),'Cantidad'),[['Localidad_residencia','Localidad'],['Cantidad','Personas'],['participacion','%',1,true]],5);
     const residencia=panel(g,'Jurisdicción de residencia y atención','perfil-residencia');residencia.dataset.excepcion='nacional';
     jurisdiccionesPerfil(residencia);
