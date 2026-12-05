@@ -96,7 +96,14 @@
     medidor(panel(g,'Esquemas basados en DTG','tt-dtg'),r.Prop_DTG_tto,r.N_DTG_tto,ref.fila?.Prop_DTG_tto,ref.etiqueta);medidor(panel(g,'Biterapia (DTG/3TC o DTG/DRV800)','tt-biterapia'),r.Prop_biterapia,r.Biterapia,ref.fila?.Prop_biterapia,ref.etiqueta);tabla(panel(g,'Principales esquemas de personas en TARV','tt-esquemas'),filas('esquemas'),[['drogas','Esquema'],['cantidad','N'],['cantidad_p','%',1,true]]);const instit=panel(g,'Personas en TARV por institución','tt-instituciones');const numero=el('p','total-instituciones',`Instituciones que dispensan TARV: ${f(r.N_instituciones_disp_TARV)}`);instit.parentElement.prepend(numero);institucionesTabla(instit,'N_TARV');const meses=['1 mes','2 meses','3 meses o más'];
     const camposMeses=['Prop_TARV_1_mes','Prop_TARV_2_mes','Prop_TARV_3_mas'];
     const referencias=ref.fila?new Map(meses.map((mes,i)=>[mes,ref.fila[camposMeses[i]]])):null;
-    barras(panel(g,'Meses de medicación · última entrega','tt-meses'),meses.map((mes,i)=>({mes,valor:r[camposMeses[i]]})),'mes','valor',null,{pct:true,referencias,etiquetaReferencia:ref.etiqueta});barras(panel(g,'Personas en TARV por fármaco','tt-drogas'),['XTC','DTG','DRV800','RAL','EFV','AZT','NVP'].map(v=>({droga:v,valor:r['Prop_'+v+'_tto']})),'droga','valor',null,{pct:true,horizontal:true});const evolucion=el('div','tt-evolucion');g.append(evolucion);flujo(panel(evolucion,'Evolución de las personas en TARV el último año','tt-flujo'),filas('flujo'));tortaCohorte(panel(evolucion,'Situación de quienes estaban en TARV hace un año','tt-cohorte evolucion-cohorte'),filas('flujo'));nota(host,'(*) Indicador afectado por demora en la carga de dispensas de TARV en las farmacias de los hospitales.');}
+    const mesesPanel=u.anotarRecuentosPNG(panel(g,'Meses de medicación · última entrega','tt-meses'),r.N_TARV);
+    barras(mesesPanel,meses.map((mes,i)=>({mes,valor:r[camposMeses[i]]})),'mes','valor',null,{pct:true,referencias,etiquetaReferencia:ref.etiqueta});
+    const drogasPanel=u.anotarRecuentosPNG(panel(g,'Personas en TARV por fármaco','tt-drogas'),r.N_TARV);
+    barras(drogasPanel,['XTC','DTG','DRV800','RAL','EFV','AZT','NVP'].map(v=>({droga:v,valor:r['Prop_'+v+'_tto']})),'droga','valor',null,{pct:true,horizontal:true});
+    const evolucion=el('div','tt-evolucion');g.append(evolucion);
+    flujo(panel(evolucion,'Evolución de las personas en TARV el último año','tt-flujo'),filas('flujo'));
+    tortaCohorte(panel(evolucion,'Situación de quienes estaban en TARV hace un año','tt-cohorte evolucion-cohorte'),filas('flujo'));
+    nota(host,'(*) Indicador afectado por demora en la carga de dispensas de TARV en las farmacias de los hospitales.');}
   function laboratorio(host){const g=el('div','territorial-laboratorio');host.append(g);const v=supresion(g);v.parentElement.classList.add('tl-viral');
     const r=actual(),cd=panel(g,'Distribución de CD4 en personas en TARV','tl-distribucion-cd4');
     const categorias=[['500 o más','N_CD4_500_mas','#9ed9fa'],['350 a 499','N_CD4_350_499','#f1ac60'],['200 a 349','N_CD4_200_349','#b2a0dd'],['<200','N_CD4_menor_200','#86bbc0']];

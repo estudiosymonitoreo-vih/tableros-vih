@@ -185,6 +185,33 @@ main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:focu
 .descarga-grafico-svih{display:flex;justify-content:flex-end;flex:none;min-width:0;padding:2px 1px}
 .descarga-grafico-svih button{background:transparent;color:#a7b6cc;border:1px solid #53647e;border-radius:3px;font:500 10px/1.2 Arial,sans-serif;padding:2px 5px;cursor:pointer}
 .descarga-grafico-svih button:hover,.descarga-grafico-svih button:focus-visible{color:#f5f7fc;border-color:#a7b6cc}
+.grafico-panel.perfil-mediana{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto
+}
+.perfil-mediana > .rotulo,.perfil-mediana > .interior{grid-column:1 / -1}
+.perfil-mediana > .descarga-grafico-svih{grid-area:3 / 2;align-self:center}
+.perfil-mediana > .alternar-cajas-edad{grid-area:3 / 1;place-self:center start;padding:2px 6px;margin:0;
+  color:#e6f5ff;background:#334968;border:1px solid #829dbb;border-radius:3px;font-size:11px}
+.perfil-mediana > .alternar-cajas-edad:enabled:hover,.perfil-mediana > .alternar-cajas-edad[aria-pressed=true]{background:#4a6487}
+.perfil-mediana .caja-edad:focus rect{stroke:#ffcf73;stroke-width:2}
+
+/* Transferir al gráfico de edad la altura retirada del anillo de género. */
+.diseno-perfil .genero-leyenda>div{grid-template-columns:10px minmax(0,1fr) auto}
+@media(min-width:700px){
+  .diseno-perfil{--altura-cedida-genero:29.625px}
+  .diseno-perfil>.perfil-genero{margin-bottom:calc(var(--altura-cedida-genero) - 12px)}
+  .diseno-perfil>.perfil-mediana{margin-top:calc(-1 * var(--altura-cedida-genero))}
+  .diseno-perfil .perfil-genero .interior{grid-template-rows:minmax(0,1fr)}
+  .diseno-perfil .genero-ring{height:100px;max-height:100%}
+  .diseno-perfil .genero-ring .dona-svg{height:100%}
+  .diseno-perfil .genero-leyenda{gap:3px;padding-right:48px}
+  .diseno-perfil .genero-leyenda>div{line-height:1.1}
+}
+@media(max-width:699px){
+  .diseno-perfil>.perfil-genero{height:386.25px}
+  .diseno-perfil>.perfil-mediana{height:343.75px}
+  .diseno-perfil .genero-ring,.diseno-perfil .genero-ring .dona-svg{height:112px}
+}
 
 .mapa-barra-capas{display:flex;flex:none;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;padding-top:4px;color:#e8f0fa;font:12px/1.3 Arial,sans-serif}
 .mapa-barra-capas>.mapa-exportacion{margin:0 0 0 auto;align-self:flex-start}

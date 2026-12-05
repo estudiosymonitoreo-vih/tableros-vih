@@ -236,6 +236,13 @@ window.crearMapaSVIH = (() => {
       const estilo=getComputedStyle(nodos[i]);
       for(const propiedad of propiedades)copia.style.setProperty(propiedad,estilo.getPropertyValue(propiedad));
     });
+    for(const rotulo of dibujo.querySelectorAll("[data-solo-png]"))rotulo.removeAttribute("visibility");
+    for(const barra of dibujo.querySelectorAll("rect[data-rotulo-png]")){
+      const x=Number(barra.getAttribute("x"))+Number(barra.getAttribute("width"))/2;
+      const y=Math.max(10,Number(barra.getAttribute("y"))-4);
+      dibujo.append(svg("text",{x,y,fill:"#fff","font-size":11,"font-weight":700,
+        "font-family":"Arial, sans-serif","text-anchor":"end"},barra.dataset.rotuloPng));
+    }
     return dibujo;
   }
 
@@ -310,8 +317,9 @@ window.crearMapaSVIH = (() => {
             panel.querySelector(".evolucion-contenido .nota")?.textContent.trim():null;
           if(notaInteranual)leyenda.push(notaInteranual);
           else if(fecha)leyenda.push("Fecha de corte: "+fecha);
+          const recuentos=JSON.parse(panel.dataset.recuentosPng||"[]");
           await exportarImagen(dibujo,[titulo,...contexto].join(" · "),
-            [...leyenda,"Fuente: SVIH / SISA"],3,null,true);
+            [...recuentos,...leyenda,"Fuente: SVIH / SISA"],3,null,true);
         }catch{
           boton.textContent="Reintentar";
         }finally{
