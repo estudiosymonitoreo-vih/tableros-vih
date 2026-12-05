@@ -204,7 +204,7 @@ main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:focu
   .diseno-perfil .perfil-genero .interior{grid-template-rows:minmax(0,1fr)}
   .diseno-perfil .genero-ring{height:88.875px;max-height:100%}
   .diseno-perfil .genero-ring .dona-svg{height:100%}
-  .diseno-perfil .genero-leyenda{gap:1px}
+  .diseno-perfil .genero-leyenda{gap:1px;padding-right:48px}
   .diseno-perfil .genero-leyenda>div{line-height:1}
 }
 @media(max-width:699px){
