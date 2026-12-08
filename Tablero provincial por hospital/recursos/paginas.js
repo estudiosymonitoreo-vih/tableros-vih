@@ -165,7 +165,8 @@
     const anchoBrecha=brechaHorizontal?Math.max(formato(-brecha.limite).length,
       formato(brecha.limite).length)*7+12:0;
     const reservaVertical=tituloVista&&!territorial?24:(perfilMediana?0:reserva)+(historico?14:0);
-    const W=Math.max(brechaHorizontal?170+2*anchoBrecha+100:200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-reservaVertical,host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(anualTerritorial?39:anualTarv||anualPrep?45:Math.min(170,W*.38))+anchoBrecha:52,right=horizontal?Math.max(58,anchoBrecha):26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:anualTarv?38:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
+    const margenFarmacos=host.closest('.diseno-tratamiento .drogas')?76:null;
+    const W=Math.max(brechaHorizontal?170+2*anchoBrecha+100:200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-reservaVertical,host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(margenFarmacos??(anualTerritorial?39:anualTarv||anualPrep?45:Math.min(170,W*.38)))+anchoBrecha:52,right=horizontal?Math.max(58,anchoBrecha):26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:anualTarv?38:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
     const magnitudes=[...a.map(r=>r[y]),...lineasPais.map(r=>r.valor)].filter(numeric);
     const bruto=Math.max(0,...magnitudes),pot=10**Math.floor(Math.log10(bruto/4||1)),salto=[1,2,2.5,5,10].find(z=>z*pot>=bruto/4)*pot;
     const max=pct?100:Math.ceil(bruto/(salto||1))*(salto||1),min=Math.min(0,...magnitudes);
@@ -834,9 +835,8 @@
     control.type='button';control.setAttribute('aria-controls',edad.id);
     control.disabled=!cajas.length;
     if(control.disabled)control.title='El corte seleccionado no dispone de cuartiles y bigotes.';
-    const tituloEdad=edad.parentElement.querySelector('.rotulo'), cabeceraEdad=el('div','cabecera-mediana');
-    tituloEdad.replaceWith(cabeceraEdad);
-    cabeceraEdad.append(tituloEdad,control);
+    const tituloEdad=edad.parentElement.querySelector('.rotulo');
+    edad.parentElement.append(control);
     function dibujarEdad(){
       const activo=verCajasEdad&&cajas.length>0;
       control.setAttribute('aria-pressed',String(activo));

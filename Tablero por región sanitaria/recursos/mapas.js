@@ -911,7 +911,7 @@ window.crearMapaSVIH = (() => {
     }));
     caja.append(controles);
   };
-  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true, rotularCantidad = false, minimoRotulo = 1} = {}) {
+  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, focoHospital = false, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true, rotularCantidad = false, minimoRotulo = 1} = {}) {
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const validos = datos.filter(r => Number.isFinite(r.Latitud) && Number.isFinite(r.Longitud) &&
@@ -936,8 +936,10 @@ window.crearMapaSVIH = (() => {
     const preferido = jurisdiccion === claveCaba && Number.isFinite(zoomCaba) ? zoomCaba : undefined;
     const puntosIniciales = encuadrarPuntos && validos.length ? validos.map(r=>[r.Longitud,r.Latitud]) : null;
     const encuadreTerritorial = territorio ? encuadrar(coordenadas(territorio.geometry),inicial,preferido) : null;
-    const apertura = puntosIniciales ? encuadrar(puntosIniciales,inicial,preferido) : encuadreTerritorial;
-    const destino = encuadreTerritorial || (jurisdiccion !== "pais" && apertura) || {vista:inicial,zoom:1};
+    const puntoUnico = focoHospital && puntosIniciales?.every(([x,y])=>x===puntosIniciales[0][0]&&y===puntosIniciales[0][1]);
+    const apertura = puntosIniciales ? encuadrar(puntosIniciales,inicial,puntoUnico?zoomMaximo:preferido) : encuadreTerritorial;
+    const destino = (focoHospital && puntosIniciales && apertura) || encuadreTerritorial ||
+      (jurisdiccion !== "pais" && apertura) || {vista:inicial,zoom:1};
     if(apertura){
       vista={...apertura.vista};zoom=apertura.zoom;
       frame.dataset.foco=seleccion;
@@ -1094,7 +1096,8 @@ window.crearMapaSVIH = (() => {
     boton("+", "Acercar mapa", () => acercar(2));
     boton("−", "Alejar mapa", () => acercar(.5));
     const restablecer = () => {vista = {...destino.vista}; zoom = destino.zoom; popup.hidden = true; tooltip.hidden = true; pintar();};
-    boton("⌂", territorio ? "Restablecer encuadre de " + seleccion : "Restablecer encuadre del mapa", restablecer);
+    boton("⌂", focoHospital&&puntosIniciales ? "Restablecer encuadre del hospital" :
+      territorio ? "Restablecer encuadre de " + seleccion : "Restablecer encuadre del mapa", restablecer);
     controles.append(estado); frame.append(controles, credito);
     map.addEventListener("wheel", e => {e.preventDefault(); const r = map.getBoundingClientRect(); acercar(Math.exp(-Math.max(-300, Math.min(300, e.deltaY)) * .004), e.clientX - r.left, e.clientY - r.top);}, {passive: false});
     map.addEventListener("dblclick", e => {e.preventDefault(); const r = map.getBoundingClientRect(); acercar(2, e.clientX - r.left, e.clientY - r.top);});

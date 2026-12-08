@@ -63,3 +63,15 @@
 .territorial #descargar-informe-territorial:enabled:hover {
   background: #cbeeff;
 }
+#filtro-institucion:not([hidden]){display:flex;align-items:center;gap:8px;min-width:0;position:relative}
+#filtro-institucion>label{flex:1;min-width:0}
+#filtro-institucion select{width:100%}
+#buscar-institucion{width:clamp(7rem,10vw,10rem);min-width:0;height:32px;box-sizing:border-box;
+  padding:4px 7px;background:#242c50;color:#f5f7fc;border:1px solid #829dbb;border-radius:3px;font-size:12px}
+#buscar-institucion::placeholder{color:#cbd5e7}
+.resultado-busqueda-institucion:not(:empty){position:absolute;right:0;top:100%;padding:3px 6px;
+  color:#f5f7fc;background:#242c50;font-size:11px}
+@media(max-width:699px){
+  #filtro-institucion:not([hidden]){width:100%;align-items:flex-end}
+  #buscar-institucion{width:8rem}
+}

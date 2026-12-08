@@ -185,17 +185,14 @@ main[data-vista=definiciones]>.barra-nacional>#descargar-informe-provincial:focu
 .descarga-grafico-svih{display:flex;justify-content:flex-end;flex:none;min-width:0;padding:2px 1px}
 .descarga-grafico-svih button{background:transparent;color:#a7b6cc;border:1px solid #53647e;border-radius:3px;font:500 10px/1.2 Arial,sans-serif;padding:2px 5px;cursor:pointer}
 .descarga-grafico-svih button:hover,.descarga-grafico-svih button:focus-visible{color:#f5f7fc;border-color:#a7b6cc}
-.grafico-panel.grafico-con-unidad{
+.grafico-panel.grafico-con-unidad,.grafico-panel.perfil-mediana{
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto
 }
-.grafico-con-unidad > .rotulo,.grafico-con-unidad > .interior{grid-column:1 / -1}
-.grafico-con-unidad > .descarga-grafico-svih{grid-area:3 / 2;align-self:center}
-.cabecera-mediana{display:flex;align-items:center;gap:6px;flex:none}
-.cabecera-mediana > .rotulo{flex:1;min-width:0;margin:0}
+.grafico-con-unidad > .rotulo,.grafico-con-unidad > .interior,.perfil-mediana > .rotulo,.perfil-mediana > .interior{grid-column:1 / -1}
+.grafico-con-unidad > .descarga-grafico-svih,.perfil-mediana > .descarga-grafico-svih{grid-area:3 / 2;align-self:center}
 .alternar-cajas-edad,.grafico-con-unidad > .alternar-unidad{padding:2px 6px;margin:0;
   color:#e6f5ff;background:#334968;border:1px solid #829dbb;border-radius:3px;font-size:11px}
-.alternar-cajas-edad{flex:none;max-width:12ch}
-.grafico-con-unidad > .alternar-unidad{grid-area:3 / 1;place-self:center start}
+.grafico-con-unidad > .alternar-unidad,.perfil-mediana > .alternar-cajas-edad{grid-area:3 / 1;place-self:center start}
 .alternar-unidad:hover,.alternar-cajas-edad:enabled:hover,.alternar-cajas-edad[aria-pressed=true]{background:#4a6487}
 .perfil-mediana .caja-edad:focus rect{stroke:#ffcf73;stroke-width:2}
 

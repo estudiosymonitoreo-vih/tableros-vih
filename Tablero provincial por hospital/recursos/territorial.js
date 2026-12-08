@@ -37,8 +37,41 @@
   const actualizarInforme=u.conectarInformeLocal(botonInforme,
     scope,corte,'../Tablero%20nacional/Informes/',regional?'Informes/':null);
   const nombrePep=r=>norm(r.Institucion?.replace(/,\s*[^,]+$/,''));
+  const selectorInstitucion=$('institucion'), buscarInstitucion=$('buscar-institucion');
+  const conectores=new Set(['a','al','con','de','del','e','el','en','la','las','los','o','para','por','sin','u','y']);
+  const siglas=new Set(['APS','CABA','CAPS','CEMAR','CESAC','CIC','CIS','CPS','HIGA','HIAEP','HNC','ITS','PAMI','SAMCO','SAME','SIES','UPA','VIH']);
+  function nombreVisible(nombre){
+    return nombre.toLocaleLowerCase('es').replace(/\p{L}+/gu,(palabra,pos)=>{
+      const mayuscula=palabra.toLocaleUpperCase('es');
+      if(siglas.has(mayuscula)||/^(?:i{1,3}|iv|v(?:i{0,3})|ix|x(?:i{0,3})|xiv|xv|xx(?:i{0,3})|xxiv|xxv)$/i.test(palabra))return mayuscula;
+      return pos>0&&conectores.has(palabra)?palabra:mayuscula[0]+palabra.slice(1);
+    });
+  }
+  let nombresInstituciones=[];
+  function filtrarInstituciones(seleccion){
+    const terminos=norm(buscarInstitucion.value).split(' ').filter(Boolean);
+    const coincidencias=new Set(nombresInstituciones.filter(v=>terminos.every(t=>norm(v).includes(t))));
+    const visibles=nombresInstituciones.filter(v=>v===seleccion||coincidencias.has(v));
+    selectorInstitucion.replaceChildren(...visibles.map(v=>{
+      const opcion=el('option',null,nombreVisible(v));opcion.value=v;return opcion;
+    }));
+    selectorInstitucion.value=seleccion;
+    $('resultado-busqueda-institucion').textContent=terminos.length?
+      (coincidencias.size?`${coincidencias.size} resultados`:'No hay coincidencias'):'';
+    return coincidencias;
+  }
+  buscarInstitucion.oninput=()=>filtrarInstituciones(inst());
+  buscarInstitucion.onkeydown=e=>{
+    if(e.key!=='Enter')return;
+    e.preventDefault();
+    const [primera]=filtrarInstituciones(inst());
+    if(primera&&norm(buscarInstitucion.value)){
+      selectorInstitucion.value=primera;
+      selectorInstitucion.dispatchEvent(new Event('change'));
+    }
+  };
   function cargarInstituciones(){
-    const selector=$('institucion'),seleccion=selector.value;
+    const seleccion=inst();
     const candidatos=filas('general',true),totalTerritorial=candidatos.find(r=>esTotal(r.Institucion))?.Institucion;
     const pep=filas('mapa_pep',true).filter(r=>r.Cantidad>0);
     const conPep=new Set(pep.map(nombrePep));
@@ -52,9 +85,9 @@
       const clave=norm(nombre);
       if(clave&&clave!=='desconocido'&&(!esTotal(nombre)||nombre===totalTerritorial)&&!opciones.has(clave))opciones.set(clave,nombre);
     }
-    const opts=[...opciones.values()].sort((a,b)=>Number(esTotal(b))-Number(esTotal(a))||ordenar(a,b));
-    selector.replaceChildren(...opts.map(v=>{const o=el('option',null,v);o.value=v;return o}));
-    selector.value=opciones.get(norm(seleccion))||totalTerritorial||opts[0]||'';
+    nombresInstituciones=[...opciones.values()].sort((a,b)=>Number(esTotal(b))-Number(esTotal(a))||ordenar(a,b));
+    buscarInstitucion.value='';
+    filtrarInstituciones(opciones.get(norm(seleccion))||totalTerritorial||nombresInstituciones[0]||'');
   }
   let activa='general',indicador='N_TARV',seleccionComparador=null,seleccionRegiones=null;
   const ordenComparadores={instituciones:'valor',regiones:'valor'};
@@ -74,7 +107,7 @@
   function institucionesMapa(id,soloScope=false){const a=t[id]||[],exactas=a.filter(r=>r.Provincia_atencion===scope());let rows=exactas;if(!rows.length&&scope()==='País')rows=a.filter(r=>r.Provincia_atencion!=='País');if(!rows.length&&regional&&esPBA(scope()))rows=a.filter(r=>!esPBA(r.Provincia_atencion)&&r.Provincia_atencion!=='País');return rows.filter(r=>soloScope||esTotal(inst())||norm(r.nombre_institucion||r.Institucion)===norm(inst()));}
   function mapa(host,rows,indicador,tratamiento,nombre='nombre_institucion',cantidad='cantidad'){
     const hospital=!esTotal(inst())?inst():null;
-    const hospitalSeleccionado=!regional&&hospital&&(tratamiento==='TARV'||tratamiento==='PrEP');
+    const hospitalSeleccionado=hospital&&(tratamiento==='TARV'||tratamiento==='PrEP');
     const coordenadasValidas=r=>numeric(r.Latitud)&&Math.abs(r.Latitud)<=90&&numeric(r.Longitud)&&Math.abs(r.Longitud)<=180;
     if(hospitalSeleccionado&&!rows.some(coordenadasValidas)){
       const otroMapa=institucionesMapa(tratamiento==='TARV'?'mapa_prep':'mapa').filter(coordenadasValidas);
@@ -84,7 +117,7 @@
     }
     const tituloExportacion=[indicador,scope(),hospital,`Corte: ${datos.fecha}`].filter(Boolean).join(' · ');
     window.crearMapaSVIH(host,rows,{nombre,cantidad,seleccion:scope(),
-      encuadrarPuntos:regional||!esTotal(inst()),capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento,
+      encuadrarPuntos:regional||!!hospital,focoHospital:!!hospital,capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento,
       rotularCantidad:!!hospitalSeleccionado, minimoRotulo:tratamiento==='TARV'?5:0});
   }
   function institucionesTabla(host,metrica='N_TARV'){const a=filas('general',true).filter(r=>!esTotal(r.Institucion)),den=total()[metrica],prepRegional=regional&&metrica==='N_prep';tabla(host,a.map(r=>({...r,participacion:prepRegional?r.Porc_prep:numeric(den)&&den>0&&numeric(r[metrica])?r[metrica]/den*100:null})),[['Institucion','Institución'],[metrica,'N'],['participacion',prepRegional?'% provincial':'%',1,true]]);}
@@ -268,5 +301,7 @@
     actualizarInforme();
     if(!regional)$('acceso-regiones-sanitarias').hidden=informes||!esPBA(scope());
     document.querySelector('main').dataset.vista=activa;document.querySelector('main').dataset.ambito=datos.ambito;const vista=$('vista-territorial');vista.replaceChildren();$('filtro-institucion').hidden=['comparador','regiones','mapa','definiciones'].includes(activa);document.querySelector('.filtros-territoriales').hidden=['regiones','mapa'].includes(activa);$('titulo-vista').textContent=({general:'Personas en TARV',tratamiento:'Características del TARV',laboratorio:'Carga viral y CD4',prevencion:'Personas en PrEP',comparador:'Comparador de indicadores por institución',regiones:'Comparador de indicadores por región sanitaria',mapa:'Mapa de regiones sanitarias',definiciones:'Definición de indicadores'})[activa];nav.querySelectorAll('a').forEach(a=>{a.classList.toggle('activo',a.dataset.pagina===activa);if(a.dataset.pagina===activa)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});distribuirEspacio();if(activa==='general'){const titulo=$('titulo-vista');titulo.append(el('small','subtitulo-tarv',' en el subsector público de salud'));resumenGeneral(vista);}if(activa==='tratamiento')tratamiento(vista);if(activa==='laboratorio')laboratorio(vista);if(activa==='prevencion')prevencion(vista);if(activa==='comparador'||activa==='regiones')comparador(vista,activa==='regiones');if(activa==='mapa')mapaRegional(vista);if(activa==='definiciones'){const host=el('div','tabla-definiciones');vista.append(host);tabla(host,t.definiciones,[['INDICADOR','INDICADOR'],['DESCRIPCIÓN','DESCRIPCIÓN'],['OBSERVACIONES','OBSERVACIONES']]);nota(vista,'SVIH: Sistema de gestión de insumos de VIH. TARV: Tratamiento antirretroviral. SNVS: Sistema Nacional de Vigilancia de la Salud.');}ajustarTitulos();}
-  $('provincia').onchange=()=>{cargarInstituciones();seleccionComparador=null;mostrar()};$('institucion').onchange=mostrar;function ruta(){activa=paginas.some(([id])=>id===location.hash.slice(1))?location.hash.slice(1):'general';cargarInstituciones();mostrar()}window.addEventListener('hashchange',ruta);window.addEventListener('resize',mostrar);ruta();
+  $('provincia').onchange=()=>{cargarInstituciones();seleccionComparador=null;mostrar()};
+  selectorInstitucion.onchange=()=>{buscarInstitucion.value='';filtrarInstituciones(inst());mostrar()};
+  function ruta(){activa=paginas.some(([id])=>id===location.hash.slice(1))?location.hash.slice(1):'general';cargarInstituciones();mostrar()}window.addEventListener('hashchange',ruta);window.addEventListener('resize',mostrar);ruta();
 })();
