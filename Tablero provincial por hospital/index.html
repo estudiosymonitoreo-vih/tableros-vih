@@ -3,7 +3,7 @@
   <title>Tablero provincial por hospital</title>
   <link rel="icon" href="recursos/icono.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="recursos/tablero-5ea6052ed1f2.css"/>
-  <link rel="stylesheet" href="recursos/territorial-f2c43660f8de.css"/>
+  <link rel="stylesheet" href="recursos/territorial-ba5962337193.css"/>
   <link rel="stylesheet" href="recursos/marca-institucional-67aed81ab04d.css"/>
   <link rel="stylesheet" href="recursos/editorial-1844ff158c0e.css"/></head><body>
   <aside>
@@ -36,12 +36,19 @@
         <select id="provincia"></select>
       </label>
       <div id="filtro-institucion">
-        <label>
-          <span>Institución:</span>
-          <select id="institucion"></select>
-        </label>
-        <input id="buscar-institucion" type="search" placeholder="Buscar hospital" aria-label="Buscar hospital" aria-controls="institucion" aria-describedby="resultado-busqueda-institucion"/>
-        <span id="resultado-busqueda-institucion" role="status" class="resultado-busqueda-institucion"></span>
+        <span id="etiqueta-institucion">Institución:</span>
+        <div class="selector-hospital">
+          <select id="institucion" hidden></select>
+          <button type="button" id="abrir-instituciones" aria-expanded="false" aria-controls="panel-instituciones" aria-labelledby="etiqueta-institucion institucion-elegida">
+            <span id="institucion-elegida"></span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <div id="panel-instituciones" hidden>
+            <input id="buscar-institucion" type="search" placeholder="Buscar hospital" aria-label="Buscar hospital" aria-controls="opciones-institucion" aria-describedby="resultado-busqueda-institucion"/>
+            <ul id="opciones-institucion" aria-label="Hospitales"></ul>
+            <span id="resultado-busqueda-institucion" role="status"></span>
+          </div>
+        </div>
       </div>
       <a id="acceso-regiones-sanitarias" class="acceso-regiones" target="_blank" rel="noopener" href="../Tablero%20por%20regi%C3%B3n%20sanitaria/index.html" hidden>Abrir tablero por región sanitaria</a>
       <button id="descargar-informe-territorial" type="button" hidden="hidden" disabled="disabled">Descargar informe</button>
@@ -816,6 +823,6 @@
   <script src="recursos/mapas-6fa481a906e5.js"></script>
   <script src="recursos/indicadores-d6c599797afd.js"></script>
   <script src="recursos/paginas-9f54bf5db9b2.js"></script>
-  <script src="recursos/territorial-99b640ecca53.js"></script>
+  <script src="recursos/territorial-de5dcb8e1898.js"></script>
 <script src="https://metricas-tableros.estudiosymonitoreo.workers.dev/medir.js" data-pagina="provincial" defer referrerpolicy="no-referrer"></script>
 </body></html>

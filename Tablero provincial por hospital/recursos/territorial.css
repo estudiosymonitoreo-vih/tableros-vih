@@ -63,15 +63,22 @@
 .territorial #descargar-informe-territorial:enabled:hover {
   background: #cbeeff;
 }
-#filtro-institucion:not([hidden]){display:flex;align-items:center;gap:8px;min-width:0;position:relative}
-#filtro-institucion>label{flex:1;min-width:0}
-#filtro-institucion select{width:100%}
-#buscar-institucion{width:clamp(7rem,10vw,10rem);min-width:0;height:32px;box-sizing:border-box;
-  padding:4px 7px;background:#242c50;color:#f5f7fc;border:1px solid #829dbb;border-radius:3px;font-size:12px}
+#filtro-institucion:not([hidden]){display:flex;align-items:center;gap:10px;min-width:0}
+#etiqueta-institucion{font-size:13px}
+.selector-hospital{position:relative;flex:1;min-width:0}
+#abrir-instituciones,#buscar-institucion{width:100%;min-height:32px;box-sizing:border-box;
+  padding:5px 8px;background:#242c50;color:#f5f7fc;border:1px solid #829dbb;border-radius:3px;font:inherit;font-size:13px}
+#abrir-instituciones{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer}
+#institucion-elegida{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel-instituciones{position:absolute;z-index:1;inset:calc(100% + 3px) 0 auto;padding:6px;
+  color:#f5f7fc;background:#242c50;border:1px solid #829dbb;border-radius:4px;box-shadow:0 5px 15px #10162e80}
 #buscar-institucion::placeholder{color:#cbd5e7}
-.resultado-busqueda-institucion:not(:empty){position:absolute;right:0;top:100%;padding:3px 6px;
-  color:#f5f7fc;background:#242c50;font-size:11px}
+#opciones-institucion{list-style:none;padding:0;margin:4px 0 0;max-height:min(33vh,15rem);overflow:auto}
+#opciones-institucion button{width:100%;padding:6px 8px;color:inherit;background:transparent;border:0;
+  border-radius:3px;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+#opciones-institucion button:hover,#opciones-institucion button:focus-visible{background:#4a6487}
+#opciones-institucion button[aria-current=true]{font-weight:700}
+#resultado-busqueda-institucion:not(:empty){display:block;padding:4px 7px;font-size:12px}
 @media(max-width:699px){
-  #filtro-institucion:not([hidden]){width:100%;align-items:flex-end}
-  #buscar-institucion{width:8rem}
+  #filtro-institucion:not([hidden]){width:100%}
 }
