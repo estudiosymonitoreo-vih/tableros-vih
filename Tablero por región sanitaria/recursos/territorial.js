@@ -153,7 +153,7 @@
     const tituloExportacion=[indicador,scope(),hospital,`Corte: ${datos.fecha}`].filter(Boolean).join(' · ');
     window.crearMapaSVIH(host,rows,{nombre,cantidad,seleccion:scope(),
       encuadrarPuntos:regional||!!hospital,hospitalSeleccionado:hospital?esHospital:undefined,capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento,
-      minimoRotulo:tratamiento==='TARV'?5:0});
+      nombreHospital:hospital?nombreVisible(hospital):undefined,minimoRotulo:tratamiento==='TARV'?5:0});
   }
   function institucionesTabla(host,metrica='N_TARV'){const a=filas('general',true).filter(r=>!esTotal(r.Institucion)),den=total()[metrica],prepRegional=regional&&metrica==='N_prep';tabla(host,a.map(r=>({...r,participacion:prepRegional?r.Porc_prep:numeric(den)&&den>0&&numeric(r[metrica])?r[metrica]/den*100:null})),[['Institucion','Institución'],[metrica,'N'],['participacion',prepRegional?'% provincial':'%',1,true]]);}
   function resumenGeneral(host){const r=actual(),g=el('div','territorial-general');host.append(g);const kpis=el('div','tg-kpis');g.append(kpis);for(const[n,c,p,cl]of[['Personas en TARV','N_TARV',false,'acento'],['Hace 12 meses','N_TARV_hace_1_anio'],['Variación interanual','Variación_TARV',true,'tg-variacion'],['TARV · criterio ONUSIDA','N_TARV_criterio_OMS'],['Instituciones que dispensan TARV','N_instituciones_disp_TARV',false,'acento tg-instituciones']])tarjeta(kpis,n,r[c],p,cl);
