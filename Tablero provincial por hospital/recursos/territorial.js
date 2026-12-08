@@ -138,21 +138,22 @@
     if(suficiente&&(principal||numeric(r.Prop_indetect_IC95_inf)&&numeric(r.Prop_indetect_IC95_sup)))line.append(el('p','ic-viral',`IC 95%: ${f(r.Prop_indetect_IC95_inf,1)}% — ${f(r.Prop_indetect_IC95_sup,1)}%`));
     line.append(disponibilidad);
     p.append(line);return p;}
-  function institucionesMapa(id,soloScope=false){const a=t[id]||[],exactas=a.filter(r=>r.Provincia_atencion===scope());let rows=exactas;if(!rows.length&&scope()==='País')rows=a.filter(r=>r.Provincia_atencion!=='País');if(!rows.length&&regional&&esPBA(scope()))rows=a.filter(r=>!esPBA(r.Provincia_atencion)&&r.Provincia_atencion!=='País');return rows.filter(r=>soloScope||esTotal(inst())||norm(r.nombre_institucion||r.Institucion)===norm(inst()));}
+  function institucionesMapa(id){const a=t[id]||[];const exactas=a.filter(r=>r.Provincia_atencion===scope());if(exactas.length)return exactas;if(scope()==='País')return a.filter(r=>r.Provincia_atencion!=='País');if(regional&&esPBA(scope()))return a.filter(r=>!esPBA(r.Provincia_atencion)&&r.Provincia_atencion!=='País');return exactas;}
   function mapa(host,rows,indicador,tratamiento,nombre='nombre_institucion',cantidad='cantidad'){
     const hospital=!esTotal(inst())?inst():null;
-    const hospitalSeleccionado=hospital&&(tratamiento==='TARV'||tratamiento==='PrEP');
+    const esHospital=r=>(tratamiento==='PeP'?nombrePep(r):norm(r[nombre]))===norm(hospital);
     const coordenadasValidas=r=>numeric(r.Latitud)&&Math.abs(r.Latitud)<=90&&numeric(r.Longitud)&&Math.abs(r.Longitud)<=180;
-    if(hospitalSeleccionado&&!rows.some(coordenadasValidas)){
-      const otroMapa=institucionesMapa(tratamiento==='TARV'?'mapa_prep':'mapa').filter(coordenadasValidas);
-      const ubicaciones=otroMapa.length?otroMapa:institucionesMapa('ubicaciones_instituciones');
+    if(hospital&&tratamiento!=='PeP'&&!rows.some(r=>esHospital(r)&&coordenadasValidas(r))){
+      const coincide=r=>esHospital(r)&&coordenadasValidas(r);
+      const otroMapa=institucionesMapa(tratamiento==='TARV'?'mapa_prep':'mapa').filter(coincide);
+      const ubicaciones=otroMapa.length?otroMapa:institucionesMapa('ubicaciones_instituciones').filter(coincide);
       const valor=actual()?.[tratamiento==='TARV'?'N_TARV':'N_prep'];
-      rows=ubicaciones.map(r=>({...r,[cantidad]:valor}));
+      rows=[...rows.filter(r=>!esHospital(r)),...ubicaciones.map(r=>({...r,[cantidad]:valor}))];
     }
     const tituloExportacion=[indicador,scope(),hospital,`Corte: ${datos.fecha}`].filter(Boolean).join(' · ');
     window.crearMapaSVIH(host,rows,{nombre,cantidad,seleccion:scope(),
-      encuadrarPuntos:regional||!!hospital,focoHospital:!!hospital,capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento,
-      rotularCantidad:!!hospitalSeleccionado, minimoRotulo:tratamiento==='TARV'?5:0});
+      encuadrarPuntos:regional||!!hospital,hospitalSeleccionado:hospital?esHospital:undefined,capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento,
+      minimoRotulo:tratamiento==='TARV'?5:0});
   }
   function institucionesTabla(host,metrica='N_TARV'){const a=filas('general',true).filter(r=>!esTotal(r.Institucion)),den=total()[metrica],prepRegional=regional&&metrica==='N_prep';tabla(host,a.map(r=>({...r,participacion:prepRegional?r.Porc_prep:numeric(den)&&den>0&&numeric(r[metrica])?r[metrica]/den*100:null})),[['Institucion','Institución'],[metrica,'N'],['participacion',prepRegional?'% provincial':'%',1,true]]);}
   function resumenGeneral(host){const r=actual(),g=el('div','territorial-general');host.append(g);const kpis=el('div','tg-kpis');g.append(kpis);for(const[n,c,p,cl]of[['Personas en TARV','N_TARV',false,'acento'],['Hace 12 meses','N_TARV_hace_1_anio'],['Variación interanual','Variación_TARV',true,'tg-variacion'],['TARV · criterio ONUSIDA','N_TARV_criterio_OMS'],['Instituciones que dispensan TARV','N_instituciones_disp_TARV',false,'acento tg-instituciones']])tarjeta(kpis,n,r[c],p,cl);
@@ -198,8 +199,8 @@
     valor.style.color=window.colorInformacionCargaViralSVIH(r.Prop_con_info_cd4);
     cobertura.append(el('span',null,'Información sobre CD4'),valor);cd.append(cobertura);
     for(const[id,titulo]of [['cv','Estudios de carga viral por año'],['cd4','Estudios de CD4 por año']]){const a=filas(id).map(r=>({...r,'Métrica':r.Metrica}));serieMixta(panel(g,titulo,'tl-'+id),a,id==='cv'?'CV':'CD4',id==='cv'?'CV_p':'CD4_p',id==='cv'?'Prom_cv':'Prom_cd4');}nota(host,'Los números bajos en algunas jurisdicciones pueden indicar que no se están cargando todos los datos en el sistema.');}
-  function prevencion(host){const g=el('div','territorial-prevencion');host.append(g);const r=esTotal(inst())?total():actual(),res=el('div','tp-resumen');g.append(res);tarjeta(res,'N° de personas en PrEP',r.N_prep,false,'acento');tarjeta(res,regional?campos.Porc_prep:'% de personas por provincia donde retira',r.Porc_prep,true);const prep=panel(g,'Personas en PrEP por institución','tp-instituciones');institucionesTabla(prep,'N_prep');mapa(panel(g,'Localización de instituciones que distribuyen PrEP','tp-mapa'),institucionesMapa('mapa_prep'),'Instituciones que distribuyen PrEP','PrEP');const h=el('h2','tp-separador','Profilaxis post exposición');g.append(h);barras(panel(g,esTotal(inst())?'PeP por año':'PeP por año · total territorial','tp-anual'),filas('anual_pep',true),'Anio','Valor','Indicador');const registrosPep=filas('mapa_pep',true),a=registrosPep.filter(r=>esTotal(inst())||nombrePep(r)===norm(inst())),den=registrosPep.reduce((s,r)=>s+(numeric(r.Cantidad)?r.Cantidad:0),0);tabla(panel(g,'Instituciones que dispensaron PeP los últimos 12 meses','tp-pep'),registrosPep.map(r=>({...r,Porcentaje:den>0?100*r.Cantidad/den:null})),[['Institucion','Institución'],['Cantidad','N'],['Porcentaje','%',1,true]]);
-    mapa(panel(g,'Localización de instituciones que dispensaron PeP','tp-mapa-pep'),a,
+  function prevencion(host){const g=el('div','territorial-prevencion');host.append(g);const r=esTotal(inst())?total():actual(),res=el('div','tp-resumen');g.append(res);tarjeta(res,'N° de personas en PrEP',r.N_prep,false,'acento');tarjeta(res,regional?campos.Porc_prep:'% de personas por provincia donde retira',r.Porc_prep,true);const prep=panel(g,'Personas en PrEP por institución','tp-instituciones');institucionesTabla(prep,'N_prep');mapa(panel(g,'Localización de instituciones que distribuyen PrEP','tp-mapa'),institucionesMapa('mapa_prep'),'Instituciones que distribuyen PrEP','PrEP');const h=el('h2','tp-separador','Profilaxis post exposición');g.append(h);barras(panel(g,esTotal(inst())?'PeP por año':'PeP por año · total territorial','tp-anual'),filas('anual_pep',true),'Anio','Valor','Indicador');const registrosPep=filas('mapa_pep',true),den=registrosPep.reduce((s,r)=>s+(numeric(r.Cantidad)?r.Cantidad:0),0);tabla(panel(g,'Instituciones que dispensaron PeP los últimos 12 meses','tp-pep'),registrosPep.map(r=>({...r,Porcentaje:den>0?100*r.Cantidad/den:null})),[['Institucion','Institución'],['Cantidad','N'],['Porcentaje','%',1,true]]);
+    mapa(panel(g,'Localización de instituciones que dispensaron PeP','tp-mapa-pep'),registrosPep,
       'Instituciones que dispensaron PeP en los últimos 12 meses','PeP','Institucion','Cantidad');
   }
   function comparador(host,porRegion=false){const controles=el('div','controles-comparador'),lab=el('label'),details=el('details'),summary=el('summary'),opts=el('div','opciones-periodos'),etiqueta=el('div','control-indicador', 'Indicador: ');details.append(summary,opts);lab.append(details);controles.append(lab,etiqueta);host.append(controles);const candidatos=porRegion?totalesRegionales():filas('general',true),clave=porRegion?'Provincia_atencion':'Institucion',valores=uniq(candidatos.map(r=>r[clave])).filter(v=>norm(v)!=='desconocido').sort(porRegion?compararTerritorios:(a,b)=>Number(esTotal(b))-Number(esTotal(a))||ordenar(a,b));let elegidos=porRegion?seleccionRegiones:seleccionComparador;if(!elegidos||!elegidos.every(v=>valores.includes(v)))elegidos=porRegion?[valores.find(esPBA)||valores[0]]:[valores.find(esTotal)||valores[0]];

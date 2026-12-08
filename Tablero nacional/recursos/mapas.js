@@ -644,7 +644,7 @@ window.crearMapaSVIH = (() => {
     }
   }
 
-  function mapaJurisdiccionExportado(geometria, filas, territorio, codigoRegion, cantidad, tratamiento, nombre, {nombresVisibles = false, territorio: recorte, capasActivas} = {}) {
+  function mapaJurisdiccionExportado(geometria, filas, territorio, codigoRegion, cantidad, tratamiento, nombre, {nombresVisibles = false, territorio: recorte, capasActivas, cantidadVisible = () => true, focoHospital = false} = {}) {
     const jurisdiccion = normalizar(territorio);
     codigoRegion = recorte?.codigoRegion || codigoRegion;
     // El perímetro y las divisiones internas salen de la misma capa del IGN.
@@ -681,14 +681,15 @@ window.crearMapaSVIH = (() => {
     const puntos = filas.filter(fila => contienePunto(geometria,[fila.Longitud,fila.Latitud]));
     const marcas = puntos.map(fila => {
       const [cx, cy] = project([fila.Longitud, fila.Latitud]);
-      return {x:(cx-origenX)/unidad, y:(cy-origenY)/unidad, texto:fmt(fila[cantidad]),
+      return {x:(cx-origenX)/unidad, y:(cy-origenY)/unidad, texto:cantidadVisible(fila)?fmt(fila[cantidad]):null,
         nombre:nombreInstitucionExportado(fila[nombre]), cx, cy};
     });
     const margen = nombresVisibles ? 6 : 5;
     const ocupados = marcas.map(({x,y}) => ({x:x-margen,y:y-margen,w:2*margen,h:2*margen}));
-    const anchoInstituciones=nombresVisibles?rotularInstitucionesExportadas(mapa,marcas,unidad,origenX,origenY,ocupados):undefined;
+    const rotuladas=marcas.filter(m=>m.texto!==null);
+    const anchoInstituciones=nombresVisibles?rotularInstitucionesExportadas(mapa,rotuladas,unidad,origenX,origenY,ocupados):undefined;
     const cruza = (a,b) => a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
-    for (const marca of nombresVisibles?[]:marcas) {
+    for (const marca of nombresVisibles?[]:rotuladas) {
       const {x,y,texto,cx,cy} = marca;
       const w = texto.length * 7 + 4, h = 14;
       let caja;
@@ -712,9 +713,10 @@ window.crearMapaSVIH = (() => {
     for (const {cx,cy} of marcas)
       mapa.append(svg("circle", {cx, cy, r:4.4*unidad, fill:"#1961c9", stroke:"#fff",
         "stroke-width":".7", "vector-effect":"non-scaling-stroke"}));
-    for (const {etiqueta,etiquetas} of marcas) mapa.append(...(etiquetas||[etiqueta]));
+    for (const {etiqueta,etiquetas} of rotuladas) mapa.append(...(etiquetas||[etiqueta]));
     const leyenda = [marcas.length ?
-      (nombresVisibles?"● Institución · cantidad de personas y nombre abreviado":"● Institución · la etiqueta indica la cantidad de personas") :
+      (focoHospital?"● Institución · el recuento corresponde al hospital seleccionado cuando está disponible":
+        nombresVisibles?"● Institución · cantidad de personas y nombre abreviado":"● Institución · la etiqueta indica la cantidad de personas") :
       "Sin instituciones con ubicación válida en la jurisdicción.",
       "Fuente: SVIH / SISA · Cartografía: Natural Earth, IGN y GCBA"];
     if (capasActivas?.length) {
@@ -911,12 +913,13 @@ window.crearMapaSVIH = (() => {
     }));
     caja.append(controles);
   };
-  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, focoHospital = false, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true, rotularCantidad = false, minimoRotulo = 1} = {}) {
+  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, hospitalSeleccionado, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true, minimoRotulo = 1} = {}) {
+    const focoHospital=Boolean(hospitalSeleccionado), esHospital=hospitalSeleccionado||(()=>false);
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const validos = datos.filter(r => Number.isFinite(r.Latitud) && Number.isFinite(r.Longitud) &&
       Math.abs(r.Latitud) <= 90 && Math.abs(r.Longitud) <= 180 &&
-      (rotularCantidad || Number.isFinite(r[cantidad]) && r[cantidad] > 0));
+      (esHospital(r) || Number.isFinite(r[cantidad]) && r[cantidad] > 0));
     const frame = document.createElement("div"); frame.className = "mapa-interactivo";
     const map = svg("svg", {role: "application", tabindex: "0", "aria-label": "Mapa de Argentina e instituciones. Use más y menos para acercar o alejar; flechas para desplazar."});
     frame.append(map); host.append(frame);
@@ -934,7 +937,8 @@ window.crearMapaSVIH = (() => {
     const territorio = provinciaSeleccionada || base.regiones_sanitarias?.features.find(f =>
       codigoRegion && normalizar(f.properties.region) === codigoRegion);
     const preferido = jurisdiccion === claveCaba && Number.isFinite(zoomCaba) ? zoomCaba : undefined;
-    const puntosIniciales = encuadrarPuntos && validos.length ? validos.map(r=>[r.Longitud,r.Latitud]) : null;
+    const candidatos = focoHospital ? validos.filter(esHospital) : validos;
+    const puntosIniciales = encuadrarPuntos && candidatos.length ? candidatos.map(r=>[r.Longitud,r.Latitud]) : null;
     const encuadreTerritorial = territorio ? encuadrar(coordenadas(territorio.geometry),inicial,preferido) : null;
     const puntoUnico = focoHospital && puntosIniciales?.every(([x,y])=>x===puntosIniciales[0][0]&&y===puntosIniciales[0][1]);
     const apertura = puntosIniciales ? encuadrar(puntosIniciales,inicial,puntoUnico?zoomMaximo:preferido) : encuadreTerritorial;
@@ -995,7 +999,7 @@ window.crearMapaSVIH = (() => {
       tooltip.style.top=Math.max(6,Math.min(frame.clientHeight-tooltip.offsetHeight-6,y+12))+'px';
     }
     const nodos = [], max = Math.max(1, ...validos.map(r => r[cantidad] || 0));
-    const cantidadVisible=r=>!rotularCantidad||Number.isFinite(r[cantidad])&&r[cantidad]>=minimoRotulo;
+    const cantidadVisible=r=>!focoHospital||esHospital(r)&&Number.isFinite(r[cantidad])&&r[cantidad]>=minimoRotulo;
     const descripcion=(r,separador)=>[r[nombre]||"Institución sin nombre",
       cantidadVisible(r)?`${fmt(r[cantidad])} personas`:null].filter(Boolean).join(separador);
     function detalle(r) {
@@ -1006,9 +1010,9 @@ window.crearMapaSVIH = (() => {
       popup.replaceChildren(cerrar, texto); popup.hidden = false;
     }
     // Los puntos grandes van detrás de los pequeños para facilitar la selección.
-    validos.slice().sort((a, b) => b[cantidad] - a[cantidad]).forEach(r => {
+    validos.slice().sort((a,b)=>Number(esHospital(a))-Number(esHospital(b))||(b[cantidad]||0)-(a[cantidad]||0)).forEach(r => {
       const [x, y] = project([r.Longitud, r.Latitud]);
-      const radio = rotularCantidad?8:2.5 + 22 * Math.sqrt(r[cantidad] / max);
+      const radio = focoHospital?(esHospital(r)?8:5):2.5 + 22 * Math.sqrt(r[cantidad] / max);
       const c = svg("circle", {cx: x, cy: y, fill: "#4285f4", "fill-opacity": ".8", stroke: "#e4f0ff", "stroke-width": ".6", "vector-effect": "non-scaling-stroke", tabindex: "0", role: "button", "aria-label": descripcion(r,": ")});
       c.setAttribute('aria-describedby',tooltip.id);
       const mostrarTooltip=(x,y)=>{tooltip.textContent=descripcion(r,"\n");tooltip.hidden=false;ubicarTooltip(x,y)};
@@ -1025,7 +1029,7 @@ window.crearMapaSVIH = (() => {
     const grupos=new Map();let sinProvincia=0;
     validos.forEach(r=>{const p=provinciaDePunto(r);if(!p){sinProvincia++;return;}
       if(!grupos.has(p.id))grupos.set(p.id,{provincia:p,total:0,instituciones:0});
-      const g=grupos.get(p.id);g.total+=r[cantidad];g.instituciones++;
+      const g=grupos.get(p.id);g.total+=r[cantidad]||0;g.instituciones++;
     });
     const maxProvincia=Math.max(1,...[...grupos.values()].map(g=>g.total)),burbujas=[];
     [...grupos.values()].sort((a,b)=>b.total-a.total).forEach(g=>{
@@ -1062,7 +1066,7 @@ window.crearMapaSVIH = (() => {
       }
       actualizarLimites?.(vista);
       const unidad = vista.w / width(), ocupados = [];
-      const agrupar=!rotularCantidad&&zoom<=1.2;
+      const agrupar=!focoHospital&&zoom<=1.2;
       if(frame.dataset.agrupacion!==(agrupar?'provincia':'institucion')){tooltip.hidden=true;popup.hidden=true;}
       puntos.style.display=agrupar?'none':'';nombres.style.display=agrupar?'none':'';agrupados.style.display=agrupar?'':'none';
       frame.dataset.agrupacion=agrupar?'provincia':'institucion';frame.dataset.sinProvincia=sinProvincia;
@@ -1070,11 +1074,11 @@ window.crearMapaSVIH = (() => {
       burbujas.forEach(n=>n.c.setAttribute('r',n.radio*unidad));
       nodos.forEach(n => {n.c.setAttribute("r", n.radio * unidad); n.texto.style.display = "none";});
       // Desde 4×: solo nombres visibles y sin superposición. Hover/clic siempre da el nombre completo.
-      if (rotularCantidad || zoom >= 4) nodos.forEach(n => {
+      if (focoHospital || zoom >= 4) nodos.forEach(n => {
         const px = (n.x - vista.x) / unidad, py = (n.y - vista.y) / unidad;
         if (px < 0 || py < 0 || px > width() || py > height()) return;
-        if(rotularCantidad&&!cantidadVisible(n.r))return;
-        const etiqueta=rotularCantidad?fmt(n.r[cantidad]):String(n.r[nombre] || "Institución sin nombre");
+        if(focoHospital&&!cantidadVisible(n.r))return;
+        const etiqueta=focoHospital?fmt(n.r[cantidad]):String(n.r[nombre] || "Institución sin nombre");
         const largo = Math.min(210, etiqueta.length * 6.3);
         let tx = px + n.radio + 4;
         if (tx + largo > width()) tx = px - n.radio - largo - 4;
@@ -1153,7 +1157,8 @@ window.crearMapaSVIH = (() => {
         return grupos;
       } : undefined;
       controlExportacion(host,tituloExportacion,opciones =>
-        mapaJurisdiccionExportado(territorio.geometry,validos.filter(cantidadVisible),seleccion,codigoRegion,cantidad,tratamiento,nombre,{...opciones, capasActivas:obtenerCapasActivas?.()}),
+        mapaJurisdiccionExportado(territorio.geometry,validos,seleccion,codigoRegion,cantidad,focoHospital?undefined:tratamiento,nombre,
+          {...opciones, capasActivas:obtenerCapasActivas?.(), cantidadVisible, focoHospital}),
         {obtenerTerritorios, completaConNombres:!esBuenosAires,
           descargaCompleta:esCaba ? "Descargar ciudad completa" : undefined}, barra);
     }
