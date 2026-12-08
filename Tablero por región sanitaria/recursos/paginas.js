@@ -94,6 +94,20 @@
     if(tituloPng)p.dataset.tituloExportacion=tituloPng;
     p.append(el("h3","rotulo",titulo));const c=el("div","interior");p.append(c);host.append(p);return c;};
   const nota=(host,text)=>host.append(el("p","nota",text));
+  function alternarUnidad(host, dibujar){
+    const panel=host.parentElement, boton=el('button','alternar-unidad');
+    panel.classList.add('grafico-con-unidad');
+    boton.type='button';
+    let absoluto=false;
+    const actualizar=()=>{
+      boton.textContent=absoluto?'Ver porcentajes':'Ver números absolutos';
+      host.replaceChildren();
+      dibujar(absoluto);
+    };
+    boton.onclick=()=>{absoluto=!absoluto;actualizar();};
+    panel.append(boton);
+    actualizar();
+  }
   const participacion=(a,k)=>{const total=a.reduce((s,r)=>s+(numeric(r[k])?r[k]:0),0);return a.map(r=>({...r,participacion:total>0&&numeric(r[k])?100*r[k]/total:null}));};
   const sonOtrosEsquemas=r=>/^otros esquemas$/i.test(String(r?.drogas).trim());
   const ordenarOtrosEsquemas=(a,cols)=>cols[0][0]==='drogas'
@@ -202,7 +216,7 @@
       const valorPais=referencias?.get(label);
       if(numeric(valorPais)&&(etiquetaReferencia!=="nacional"||ordenJurisdiccion(provincia())!==0)){
         const referencia=sv("text",{class:"referencia-grafico",x,y:y+(node.childElementCount||1)*11+4,"text-anchor":"middle"});
-        referencia.append(sv("tspan",{x},f(valorPais,1)+"%"),sv("tspan",{x,dy:11},etiquetaReferencia));
+        referencia.append(sv("tspan",{x},pct?f(valorPais,1)+"%":f(valorPais)),sv("tspan",{x,dy:11},etiquetaReferencia));
         s.append(referencia);
       }
       node.append(sv('title',{},label));s.append(node);
@@ -750,25 +764,32 @@
       const punto=sv('circle',{cx:x,cy:y,r:5,fill:'#9ed9fa','data-valor':r.Mediana_edad});punto.append(sv('title',{},`${r.Genero}: ${valor} años`));s.append(punto,sv('text',{x,y:y-9,fill:'white','font-size':12,'font-weight':600,'text-anchor':'middle'},valor));
     });host.append(s);
   }
-  function edadEditorial(host, datos) {
-    const a=datos.filter(r=>numeric(r.Porcentaje)&&r.Porcentaje>=0);if(!a.length)return vacio(host);
+  function edadEditorial(host, datos, absoluto) {
+    const campo=absoluto?'Casos':'Porcentaje', formato=v=>absoluto?f(v):f(v,1)+'%';
+    const a=datos.filter(r=>numeric(r[campo])&&r[campo]>=0);if(!a.length)return vacio(host);
     const grupos=['Mujer','Mujer trans','Varón','Varón trans'],edades=uniq(a.map(r=>r.Grupo_edad)),paleta=['#577ab3','#7895ca','#a6b9e0','#4294d0','#64b8bf','#acd5ca','#edc77b'];
     const W=Math.max(320,host.clientWidth),H=Math.max(125,host.clientHeight-30),L=100,T=4,B=24,iw=W-L-15,ih=H-T-B,paso=ih/4,alto=Math.min(21,paso*.64);
-    const s=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'grafico-svg',role:'img','aria-label':'Porcentajes por género y grupo de edad'});
-    [0,25,50,75,100].forEach(v=>{const x=L+v/100*iw;s.append(sv('line',{x1:x,y1:T,x2:x,y2:H-B,stroke:'#ffffff18'}),sv('text',{x,y:H-5,fill:'#dce7f4','font-size':11,'text-anchor':'middle'},v+'%'));});
+    const s=sv('svg',{viewBox:`0 0 ${W} ${H}`,class:'grafico-svg',role:'img','aria-label':absoluto?'Personas por género y grupo de edad':'Porcentajes por género y grupo de edad'});
     const recuentos=grupos.map(g=>{
       const filasGenero=a.filter(r=>r.Genero===g);
       return [g,filasGenero.length?sumarRecuentos(filasGenero.map(r=>r.Casos)):0];
     });
+    const max=absoluto?Math.max(4,...recuentos.map(([,n])=>n||0)):100;
+    const limite=absoluto?Math.ceil(max/4)*4:100;
+    for(let i=0;i<=4;i++){
+      const x=L+i/4*iw, valor=i*limite/4;
+      s.append(sv('line',{x1:x,y1:T,x2:x,y2:H-B,stroke:'#ffffff18'}),
+        sv('text',{x,y:H-5,fill:'#dce7f4','font-size':11,'text-anchor':'middle'},absoluto?f(valor):valor+'%'));
+    }
     anotarRecuentosPNG(host,sumarRecuentos(recuentos.map(([,n])=>n)),recuentos);
     grupos.forEach((g,i)=>{const cy=T+(i+.5)*paso,y=cy-alto/2;let acumulado=0;
       s.append(sv('text',{x:L-12,y:cy+4,fill:'white','font-size':12,'text-anchor':'end'},g));
       if(recuentos[i][1]===0)s.append(sv('text',{x:L+6,y:cy+3,fill:'#dce7f4','font-size':9,
         visibility:'hidden','data-solo-png':''},'Sin personas en esta categoría'));
-      edades.forEach((edad,j)=>{const r=a.find(r=>r.Genero===g&&r.Grupo_edad===edad);if(!r)return;const x=L+acumulado/100*iw,w=r.Porcentaje/100*iw;
-        const rect=sv('rect',{x,y,width:w,height:alto,fill:paleta[j%paleta.length],stroke:'#242c50','stroke-width':.6,'data-valor':r.Porcentaje});rect.append(sv('title',{},`${g} · ${edad}: ${f(r.Porcentaje,1)}%`));s.append(rect);
-        if(w>=39)s.append(sv('text',{x:x+w/2,y:cy+3,'text-anchor':'middle',fill:j>=2?'#12283c':'white','font-size':9,'font-weight':600},f(r.Porcentaje,1)+'%'));
-        acumulado+=r.Porcentaje;
+      edades.forEach((edad,j)=>{const r=a.find(r=>r.Genero===g&&r.Grupo_edad===edad);if(!r)return;const valor=r[campo],x=L+acumulado/limite*iw,w=valor/limite*iw;
+        const rect=sv('rect',{x,y,width:w,height:alto,fill:paleta[j%paleta.length],stroke:'#242c50','stroke-width':.6,'data-valor':valor});rect.append(sv('title',{},`${g} · ${edad}: ${formato(valor)}`));s.append(rect);
+        if(w>=39)s.append(sv('text',{x:x+w/2,y:cy+3,'text-anchor':'middle',fill:j>=2?'#12283c':'white','font-size':9,'font-weight':600},formato(valor)));
+        acumulado+=valor;
       });
     });host.append(s);leyenda(host,edades,paleta);
   }
@@ -813,12 +834,14 @@
     control.type='button';control.setAttribute('aria-controls',edad.id);
     control.disabled=!cajas.length;
     if(control.disabled)control.title='El corte seleccionado no dispone de cuartiles y bigotes.';
-    edad.parentElement.append(control);
+    const tituloEdad=edad.parentElement.querySelector('.rotulo'), cabeceraEdad=el('div','cabecera-mediana');
+    tituloEdad.replaceWith(cabeceraEdad);
+    cabeceraEdad.append(tituloEdad,control);
     function dibujarEdad(){
       const activo=verCajasEdad&&cajas.length>0;
       control.setAttribute('aria-pressed',String(activo));
       control.textContent=activo?'Volver a medianas':'Ver otros estadísticos';
-      edad.parentElement.querySelector('.rotulo').textContent=activo?'Distribución de edad según género':'Mediana de edad según género';
+      tituloEdad.textContent=activo?'Distribución de edad según género':'Mediana de edad según género';
       edad.replaceChildren();
       const datos=activo?cajas:medianas;
       const recuentos=datos.filter(r=>numeric(r.Mediana_edad)).map(r=>[r.Genero,
@@ -828,7 +851,9 @@
     }
     control.onclick=()=>{verCajasEdad=!verCajasEdad;dibujarEdad();};
     dibujarEdad();
-    edadEditorial(panel(g,'Distribución por género y edad','perfil-edad'),filas('edad').filter(adultos).map(r=>({...r,Genero:r.Genero.replace(' CIS','')})));
+    const distribucion=panel(g,'Distribución por género y edad','perfil-edad');
+    const edades=filas('edad').filter(adultos).map(r=>({...r,Genero:r.Genero.replace(' CIS','')}));
+    alternarUnidad(distribucion,absoluto=>edadEditorial(distribucion,edades,absoluto));
   }
   function tratamiento(host){
     const a=filas('tratamiento')[0]||{},pais=filaPais('tratamiento'),g=el('div','diseno-tratamiento');host.append(g);
@@ -848,9 +873,19 @@
       barras(anotarRecuentosPNG(panel(g,titulo,clase),total),datos,'categoria','valor',null,{pct:true,referencias});
     };
     barrasConReferencia('Meses de medicación en última entrega','meses',meses,camposMeses,a.N_TARV);
-    barras(anotarRecuentosPNG(panel(g,'Personas en TARV por fármaco','drogas'),a.N_TARV),['XTC','DTG','DRV800','RAL','EFV','AZT','NVP'].map(k=>({droga:k,valor:a['Prop_'+k+'_tto']})),'droga','valor',null,{pct:true,horizontal:true});
-    barrasConReferencia('Líneas de tratamiento · 15 años o más','lineas',[1,2,3].map(k=>k+'ª línea'),[1,2,3].map(k=>'Porc_tto_'+k),
+    const drogas=anotarRecuentosPNG(panel(g,'Personas en TARV por fármaco','drogas'),a.N_TARV);
+    alternarUnidad(drogas,absoluto=>{
+      const datos=['XTC','DTG','DRV800','RAL','EFV','AZT','NVP'].map(k=>({droga:k,valor:a[(absoluto?'N_':'Prop_')+k+'_tto']}));
+      barras(drogas,datos,'droga','valor',null,{pct:!absoluto,horizontal:true});
+    });
+    const lineas=anotarRecuentosPNG(panel(g,'Líneas de tratamiento · 15 años o más','lineas'),
       sumarRecuentos([a.N_tto_1,a.N_tto_2,a.N_tto_3,a.N_tto_NA]));
+    alternarUnidad(lineas,absoluto=>{
+      const prefijo=absoluto?'N_tto_':'Porc_tto_';
+      const datos=[1,2,3].map(k=>({categoria:k+'ª línea',valor:a[prefijo+k],referencia:pais?.[prefijo+k]}));
+      const referencias=new Map(datos.map(r=>[r.categoria,r.referencia]));
+      barras(lineas,datos,'categoria','valor',null,{pct:!absoluto,referencias});
+    });
   }
   let mostrarVariacionTarv=false;
   function variacionTarv(filasAnuales,tipo,anios){
@@ -1005,7 +1040,8 @@
         grafMes.append(sv('text',{class:'corte-junio-anio','data-fecha':r.Fecha,x,y:H*.52,'text-anchor':'middle',fill:'white','font-size':11},anio),sv('text',{class:'corte-junio-valor','data-fecha':r.Fecha,x,y:H*.52+24,'text-anchor':'middle',fill:r.Fecha===ultimoJunio?'#f6a04d':'white','font-size':22},f(r.Valor)));
       });
       grafMes.querySelectorAll('polyline').forEach(p=>p.setAttribute('stroke','#b8d8f6'));
-      grafMes.querySelectorAll('circle').forEach(p=>p.setAttribute('fill','#b8d8f6'));
+      puntos.forEach((p,i)=>p.setAttribute('fill',i===puntos.length-1?'#f6a04d':'#b8d8f6'));
+      puntos.at(-1)?.setAttribute('r',4);
     }
   }
   function laboratorio(host){

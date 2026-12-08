@@ -911,11 +911,12 @@ window.crearMapaSVIH = (() => {
     }));
     caja.append(controles);
   };
-  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true} = {}) {
+  return function crearMapa(host, datos, {nombre = "nombre_institucion", cantidad = "cantidad", seleccion = "País", encuadrarPuntos = false, zoomCaba, tituloExportacion, tratamiento, capasJurisdiccion = true, rotularCantidad = false, minimoRotulo = 1} = {}) {
     host.replaceChildren();
     host.classList.remove("mapa-con-descarga");
     const validos = datos.filter(r => Number.isFinite(r.Latitud) && Number.isFinite(r.Longitud) &&
-      Math.abs(r.Latitud) <= 90 && Math.abs(r.Longitud) <= 180 && Number.isFinite(r[cantidad]) && r[cantidad] > 0);
+      Math.abs(r.Latitud) <= 90 && Math.abs(r.Longitud) <= 180 &&
+      (rotularCantidad || Number.isFinite(r[cantidad]) && r[cantidad] > 0));
     const frame = document.createElement("div"); frame.className = "mapa-interactivo";
     const map = svg("svg", {role: "application", tabindex: "0", "aria-label": "Mapa de Argentina e instituciones. Use más y menos para acercar o alejar; flechas para desplazar."});
     frame.append(map); host.append(frame);
@@ -991,21 +992,24 @@ window.crearMapaSVIH = (() => {
       tooltip.style.left=Math.max(6,Math.min(frame.clientWidth-tooltip.offsetWidth-6,x+10))+'px';
       tooltip.style.top=Math.max(6,Math.min(frame.clientHeight-tooltip.offsetHeight-6,y+12))+'px';
     }
-    const nodos = [], max = Math.max(1, ...validos.map(r => r[cantidad]));
+    const nodos = [], max = Math.max(1, ...validos.map(r => r[cantidad] || 0));
+    const cantidadVisible=r=>!rotularCantidad||Number.isFinite(r[cantidad])&&r[cantidad]>=minimoRotulo;
+    const descripcion=(r,separador)=>[r[nombre]||"Institución sin nombre",
+      cantidadVisible(r)?`${fmt(r[cantidad])} personas`:null].filter(Boolean).join(separador);
     function detalle(r) {
       tooltip.hidden=true;
       const cerrar = document.createElement("button"); cerrar.type = "button"; cerrar.textContent = "×"; cerrar.setAttribute("aria-label", "Cerrar detalle de institución");
       cerrar.onclick = () => {popup.hidden = true;};
-      const texto = document.createElement("span"); texto.textContent = `${r[nombre] || "Institución sin nombre"} · ${fmt(r[cantidad])} personas`;
+      const texto = document.createElement("span"); texto.textContent = descripcion(r," · ");
       popup.replaceChildren(cerrar, texto); popup.hidden = false;
     }
     // Los puntos grandes van detrás de los pequeños para facilitar la selección.
     validos.slice().sort((a, b) => b[cantidad] - a[cantidad]).forEach(r => {
       const [x, y] = project([r.Longitud, r.Latitud]);
-      const radio = 2.5 + 22 * Math.sqrt(r[cantidad] / max);
-      const c = svg("circle", {cx: x, cy: y, fill: "#4285f4", "fill-opacity": ".8", stroke: "#e4f0ff", "stroke-width": ".6", "vector-effect": "non-scaling-stroke", tabindex: "0", role: "button", "aria-label": `${r[nombre] || "Institución"}: ${fmt(r[cantidad])} personas`});
+      const radio = rotularCantidad?8:2.5 + 22 * Math.sqrt(r[cantidad] / max);
+      const c = svg("circle", {cx: x, cy: y, fill: "#4285f4", "fill-opacity": ".8", stroke: "#e4f0ff", "stroke-width": ".6", "vector-effect": "non-scaling-stroke", tabindex: "0", role: "button", "aria-label": descripcion(r,": ")});
       c.setAttribute('aria-describedby',tooltip.id);
-      const mostrarTooltip=(x,y)=>{tooltip.textContent=`${r[nombre]||'Institución sin nombre'}\n${fmt(r[cantidad])} personas`;tooltip.hidden=false;ubicarTooltip(x,y)};
+      const mostrarTooltip=(x,y)=>{tooltip.textContent=descripcion(r,"\n");tooltip.hidden=false;ubicarTooltip(x,y)};
       c.addEventListener('mouseenter',e=>mostrarTooltip(e.clientX,e.clientY));
       c.addEventListener('mousemove',e=>{if(!tooltip.hidden)ubicarTooltip(e.clientX,e.clientY)});
       c.addEventListener('mouseleave',()=>{tooltip.hidden=true});
@@ -1056,7 +1060,7 @@ window.crearMapaSVIH = (() => {
       }
       actualizarLimites?.(vista);
       const unidad = vista.w / width(), ocupados = [];
-      const agrupar=zoom<=1.2;
+      const agrupar=!rotularCantidad&&zoom<=1.2;
       if(frame.dataset.agrupacion!==(agrupar?'provincia':'institucion')){tooltip.hidden=true;popup.hidden=true;}
       puntos.style.display=agrupar?'none':'';nombres.style.display=agrupar?'none':'';agrupados.style.display=agrupar?'':'none';
       frame.dataset.agrupacion=agrupar?'provincia':'institucion';frame.dataset.sinProvincia=sinProvincia;
@@ -1064,16 +1068,18 @@ window.crearMapaSVIH = (() => {
       burbujas.forEach(n=>n.c.setAttribute('r',n.radio*unidad));
       nodos.forEach(n => {n.c.setAttribute("r", n.radio * unidad); n.texto.style.display = "none";});
       // Desde 4×: solo nombres visibles y sin superposición. Hover/clic siempre da el nombre completo.
-      if (zoom >= 4) nodos.forEach(n => {
+      if (rotularCantidad || zoom >= 4) nodos.forEach(n => {
         const px = (n.x - vista.x) / unidad, py = (n.y - vista.y) / unidad;
         if (px < 0 || py < 0 || px > width() || py > height()) return;
-        const largo = Math.min(210, String(n.r[nombre] || "Institución sin nombre").length * 6.3);
+        if(rotularCantidad&&!cantidadVisible(n.r))return;
+        const etiqueta=rotularCantidad?fmt(n.r[cantidad]):String(n.r[nombre] || "Institución sin nombre");
+        const largo = Math.min(210, etiqueta.length * 6.3);
         let tx = px + n.radio + 4;
         if (tx + largo > width()) tx = px - n.radio - largo - 4;
         const box = {x: tx, y: py - 9, w: largo, h: 16};
         if (box.x < 0 || ocupados.some(b => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y)) return;
-        ocupados.push(box); const texto = String(n.r[nombre] || "Institución sin nombre");
-        n.texto.textContent = texto.length > 33 ? texto.slice(0, 32) + "…" : texto;
+        ocupados.push(box);
+        n.texto.textContent = etiqueta.length > 33 ? etiqueta.slice(0, 32) + "…" : etiqueta;
         n.texto.setAttribute("x", vista.x + tx * unidad); n.texto.setAttribute("y", n.y + 3 * unidad);
         n.texto.setAttribute("font-size", 11 * unidad); n.texto.setAttribute("stroke-width", 3 * unidad);
         n.texto.style.display = "block";
@@ -1144,7 +1150,7 @@ window.crearMapaSVIH = (() => {
         return grupos;
       } : undefined;
       controlExportacion(host,tituloExportacion,opciones =>
-        mapaJurisdiccionExportado(territorio.geometry,validos,seleccion,codigoRegion,cantidad,tratamiento,nombre,{...opciones, capasActivas:obtenerCapasActivas?.()}),
+        mapaJurisdiccionExportado(territorio.geometry,validos.filter(cantidadVisible),seleccion,codigoRegion,cantidad,tratamiento,nombre,{...opciones, capasActivas:obtenerCapasActivas?.()}),
         {obtenerTerritorios, completaConNombres:!esBuenosAires,
           descargaCompleta:esCaba ? "Descargar ciudad completa" : undefined}, barra);
     }

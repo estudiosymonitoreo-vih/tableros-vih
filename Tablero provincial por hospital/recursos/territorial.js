@@ -73,10 +73,19 @@
     p.append(line);return p;}
   function institucionesMapa(id,soloScope=false){const a=t[id]||[],exactas=a.filter(r=>r.Provincia_atencion===scope());let rows=exactas;if(!rows.length&&scope()==='País')rows=a.filter(r=>r.Provincia_atencion!=='País');if(!rows.length&&regional&&esPBA(scope()))rows=a.filter(r=>!esPBA(r.Provincia_atencion)&&r.Provincia_atencion!=='País');return rows.filter(r=>soloScope||esTotal(inst())||norm(r.nombre_institucion||r.Institucion)===norm(inst()));}
   function mapa(host,rows,indicador,tratamiento,nombre='nombre_institucion',cantidad='cantidad'){
-    const hospital=activa==='general'&&!esTotal(inst())?inst():null;
+    const hospital=!esTotal(inst())?inst():null;
+    const hospitalSeleccionado=!regional&&hospital&&(tratamiento==='TARV'||tratamiento==='PrEP');
+    const coordenadasValidas=r=>numeric(r.Latitud)&&Math.abs(r.Latitud)<=90&&numeric(r.Longitud)&&Math.abs(r.Longitud)<=180;
+    if(hospitalSeleccionado&&!rows.some(coordenadasValidas)){
+      const otroMapa=institucionesMapa(tratamiento==='TARV'?'mapa_prep':'mapa').filter(coordenadasValidas);
+      const ubicaciones=otroMapa.length?otroMapa:institucionesMapa('ubicaciones_instituciones');
+      const valor=actual()?.[tratamiento==='TARV'?'N_TARV':'N_prep'];
+      rows=ubicaciones.map(r=>({...r,[cantidad]:valor}));
+    }
     const tituloExportacion=[indicador,scope(),hospital,`Corte: ${datos.fecha}`].filter(Boolean).join(' · ');
     window.crearMapaSVIH(host,rows,{nombre,cantidad,seleccion:scope(),
-      encuadrarPuntos:regional||!esTotal(inst()),capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento});
+      encuadrarPuntos:regional||!esTotal(inst()),capasJurisdiccion:!regional,zoomCaba:!regional&&esTotal(inst())?151.2:undefined,tituloExportacion,tratamiento,
+      rotularCantidad:!!hospitalSeleccionado, minimoRotulo:tratamiento==='TARV'?5:0});
   }
   function institucionesTabla(host,metrica='N_TARV'){const a=filas('general',true).filter(r=>!esTotal(r.Institucion)),den=total()[metrica],prepRegional=regional&&metrica==='N_prep';tabla(host,a.map(r=>({...r,participacion:prepRegional?r.Porc_prep:numeric(den)&&den>0&&numeric(r[metrica])?r[metrica]/den*100:null})),[['Institucion','Institución'],[metrica,'N'],['participacion',prepRegional?'% provincial':'%',1,true]]);}
   function resumenGeneral(host){const r=actual(),g=el('div','territorial-general');host.append(g);const kpis=el('div','tg-kpis');g.append(kpis);for(const[n,c,p,cl]of[['Personas en TARV','N_TARV',false,'acento'],['Hace 12 meses','N_TARV_hace_1_anio'],['Variación interanual','Variación_TARV',true,'tg-variacion'],['TARV · criterio ONUSIDA','N_TARV_criterio_OMS'],['Instituciones que dispensan TARV','N_instituciones_disp_TARV',false,'acento tg-instituciones']])tarjeta(kpis,n,r[c],p,cl);
