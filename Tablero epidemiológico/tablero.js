@@ -499,13 +499,13 @@ function mapa(host,filas,campo='valor',unidad='',color='#237bd1',region='Argenti
   g.append(malvinas?tituloSVG(forma,'Islas Malvinas'):forma);
  });
  const info=nodo('div','Pasá sobre una jurisdicción o seleccionála para ver el valor.','mapa-info');info.setAttribute('aria-live','polite');
- features.forEach(f=>{const nombre=nombreMapa(f.id),v=valores.get(nombre),txt=`${nombre}: ${insuficientes.has(nombre)?'Sin datos suficientes':fmt(v)}${v==null?'':unidad}`;
+ features.forEach(f=>{const nombre=nombreMapa(f.id),v=valores.get(nombre),txt=`${nombre}: ${insuficientes.has(nombre)?'Sin datos suficientes':fmt(v,decimales)}${v==null?'':unidad}`;
  const p=tituloSVG(svg('path',{d:path(f.geometry),fill:v==null?'#929baa':color,'fill-opacity':v==null?1:.18+.82*v/max,'data-nombre':nombre,tabindex:0,'aria-label':txt,
   ...(resaltar.includes(nombre)?{stroke:'#ffe08a','stroke-width':2,'vector-effect':'non-scaling-stroke'}:{})}),txt);
  for(const ev of ['pointerenter','focus','click'])p.addEventListener(ev,()=>{info.textContent=txt;});g.append(p);});
  // Los rótulos se dibujan después de los polígonos para mantenerlos visibles.
  for(const f of features){const nombre=nombreMapa(f.id),posicion=regional?f.properties.etiqueta:posicionesProvincia[nombre];if(!posicion)continue;const [x,y]=proy(posicion),v=valores.get(nombre);g.append(svg('text',{x,y,'text-anchor':'middle',class:'valor-provincia','data-provincia':nombre},v==null?'s/d':exacto(v,decimales)+(unidad==='%'?'%':'')));}
- if(!regional){const pos=proy([-58.4,-34.6]),vC=valores.get('CABA'),ct=`CABA: ${insuficientes.has('CABA')?'Sin datos suficientes':fmt(vC)}${vC==null?'':unidad}`;
+ if(!regional){const pos=proy([-58.4,-34.6]),vC=valores.get('CABA'),ct=`CABA: ${insuficientes.has('CABA')?'Sin datos suficientes':fmt(vC,decimales)}${vC==null?'':unidad}`;
  const c=tituloSVG(svg('circle',{cx:pos[0],cy:pos[1],r:3,fill:vC==null?'#929baa':color,stroke:'white',tabindex:0,'aria-label':ct}),ct);['focus','click','pointerenter'].forEach(e=>c.addEventListener(e,()=>{info.textContent=ct;}));g.append(c);
  const etiquetaCaba=proy([-53.2,-35.8]);
  g.append(svg('path',{d:`M${pos[0]},${pos[1]}L${etiquetaCaba[0]-3},${etiquetaCaba[1]}`,class:'linea-caba'}),svg('text',{x:etiquetaCaba[0],y:etiquetaCaba[1]-7,'text-anchor':'middle',class:'valor-provincia'},'CABA'),svg('text',{x:etiquetaCaba[0],y:etiquetaCaba[1]+6,'text-anchor':'middle',class:'valor-provincia','data-provincia':'CABA'},vC==null?'s/d':exacto(vC,decimales)+(unidad==='%'?'%':'')));}
@@ -1326,7 +1326,19 @@ function seccionResumen(host){
  const general=tamizaje(sifilis?.tamizaje),gestantes=tamizaje(sifilis?.tamizaje_gestantes);
  const campo=(mapa,c='valor')=>(a,g)=>mapa.get(clave(a,g))?.[c];
  const campoITS=mapa=>(a,g)=>['GBA','Centro'].includes(g)?null:mapa.get(clave(a,g))?.positividad;
- const ordenGeos=geos.filter(g=>!/^desconocid[oa]/i.test(g));
+ const aniosVertical=[2023,2024];
+ const casosVertical=indice(vertical?.casos,r=>aniosVertical.includes(r.anio));
+ const confirmadosVertical=(a,g)=>{
+  const fila=casosVertical.get(clave(a,g));
+  return fila?.confirmados??(fila?.expuestos>0&&fila.pct_sobre_expuestos===0?0:null);
+ };
+ const indicadoresVertical=casosVertical.size?[
+  ['Casos confirmados de transmisión vertical',confirmadosVertical,'','#a495f1',0],
+  ['% de transmisión vertical sobre casos cerrados',campo(casosVertical,'pct_sobre_cerrados'),'%','#efa0cc',2],
+  ['% de transmisión vertical sobre casos expuestos',campo(casosVertical,'pct_sobre_expuestos'),'%','#73c6ee',2]
+ ].map(([titulo,valor,unidad,color,d])=>({titulo,valor,unidad,color,d,comparacion:aniosVertical})):[];
+ const geosVertical=[...casosVertical.values()].map(r=>r.geografia);
+ const ordenGeos=uniq([...geos,...geosVertical]).filter(g=>!/^desconocid[oa]/i.test(g)).sort(geoSort);
  const idxVias=new Map();
  for(const r of T.vias||[]){
   if(r.edad!==todas||!aniosResumen.includes(r.anio))continue;
@@ -1397,7 +1409,8 @@ function seccionResumen(host){
  const opcionesMapa=[
   ...indicadores,
   ...medianas.map(m=>({...m,titulo:m.titulo.replace('Mediana · ','Mediana de edad al diagnóstico de VIH · ')})),
-  ...sexual.map(m=>({...m,titulo:`VIH · ${m.titulo}`}))
+  ...sexual.map(m=>({...m,titulo:`VIH · ${m.titulo}`})),
+  ...indicadoresVertical
  ];
  const filtroMapa=nodo('div',null,'banda-filtros portada-filtro-mapa');
  mapaPanel.prepend(filtroMapa);
@@ -1406,8 +1419,28 @@ function seccionResumen(host){
  const mostrar=(m,v)=>Number.isFinite(v)?exacto(v,m.d)+(m.unidad==='%'?'%':''):'Sin datos';
  const cifra=(m,v)=>nodo('strong',mostrar(m,v),Number.isFinite(v)?null:'portada-sin-datos');
  const etiquetaPeriodo=(m,a)=>m.bienal?`${a-1}–${a}`:a;
- function serie(m,geo){return (m.bienal?bieniosDT.map(b=>b[1]):aniosResumen).map(anio=>({anio,valor:m.valor(anio,geo)}));}
+ function serie(m,geo){
+  const anios=m.comparacion??(m.bienal?bieniosDT.map(b=>b[1]):aniosResumen);
+  return anios.map(anio=>({anio,valor:m.valor(anio,geo)}));
+ }
  const vigente=(puntos,m)=>puntos.findLast(r=>r.anio>=(m.bienal?2023:2024)&&Number.isFinite(r.valor));
+ function minigraficoBarras(puntos,m){
+  const descripcion=puntos.map(r=>`${r.anio}: ${mostrar(m,r.valor)}`).join(' · ');
+  const mini=svg('svg',{viewBox:'0 0 126 46',class:'portada-mini-barras',role:'img','aria-label':descripcion});
+  const base=30,maximo=Math.max(0,...puntos.map(r=>r.valor??0))||1;
+  mini.append(svg('line',{x1:5,x2:121,y1:base,y2:base,stroke:'#637895'}));
+  puntos.forEach(({anio,valor},i)=>{
+   const x=32+i*62,alto=17*(valor??0)/maximo;
+   if(Number.isFinite(valor)){
+    mini.append(svg('rect',{x:x-15,y:base-alto,width:30,height:alto,fill:m.color,opacity:i===0?.58:1}));
+   }
+   mini.append(
+    svg('text',{x,y:base-alto-4,'text-anchor':'middle'},Number.isFinite(valor)?mostrar(m,valor):'s/d'),
+    svg('text',{x,y:base+13,'text-anchor':'middle'},anio)
+   );
+  });
+  return tituloSVG(mini,descripcion);
+ }
  function indicadorEn(host,m,titulo=m.titulo){
   const puntos=serie(m,geografia),ultimo=vigente(puntos,m);
   const tarjeta=layout(host,'portada-tarjeta');
@@ -1421,7 +1454,9 @@ function seccionResumen(host){
   }
   const ventana=ultimo?puntos.filter(r=>r.anio>=ultimo.anio-4&&r.anio<=ultimo.anio):[];
   const validos=ventana.filter(r=>Number.isFinite(r.valor));
-  if(validos.length>1){
+  if(m.comparacion&&validos.length){
+   principal.append(minigraficoBarras(puntos,m));
+  }else if(validos.length>1){
    const descripcion=validos.map(r=>`${etiquetaPeriodo(m,r.anio)}: ${mostrar(m,r.valor)}`).join(' · ');
    const mini=svg('svg',{viewBox:'0 0 160 24',preserveAspectRatio:'none',class:'portada-mini',role:'img','aria-label':descripcion});
    const min=Math.min(...validos.map(r=>r.valor)),max=Math.max(...validos.map(r=>r.valor));
@@ -1441,6 +1476,7 @@ function seccionResumen(host){
     fila.append(nodo('span',nombre),cifra(m,ultimo?valor(ultimo.anio,geografia):null));
    }
   }
+  return tarjeta;
  }
  indicadores.slice(0,3).forEach(m=>indicadorEn(izq,m));
  const porGenero=layout(izq,'portada-genero');
@@ -1453,7 +1489,11 @@ function seccionResumen(host){
  sexual.slice(0,2).forEach(m=>indicadorEn(subVias,m,m.titulo.replace('Varones · ','')));
  indicadorEn(izq,sexual[2],'Vías de transmisión sexual de VIH en mujeres');
  indicadores.slice(3).forEach(m=>indicadorEn(izq,m));
- const provincias=geos.filter(g=>!regiones.includes(g)&&!['Argentina','Desconocido'].includes(g));
+ indicadoresVertical.forEach((m,i)=>{
+  const tarjeta=indicadorEn(izq,m);
+  if(i===0)tarjeta.classList.add('portada-inicio-fila');
+ });
+ const provincias=ordenGeos.filter(g=>!regiones.includes(g)&&g!=='Argentina');
  const anioMapa=(indicador.bienal?[2025,2023]:[2025,2024]).find(a=>provincias.some(g=>Number.isFinite(indicador.valor(a,g))));
  const realce=geografia==='Argentina'?[]:regiones.includes(geografia)
   ?uniq(D.mapa.territorios.features.filter(f=>f.properties.region===geografia).map(f=>nombreMapa(f.id)).filter(n=>provincias.includes(n)))
