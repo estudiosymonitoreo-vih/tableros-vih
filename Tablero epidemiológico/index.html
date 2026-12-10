@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tablero epidemiológico de VIH en Argentina</title><link rel="stylesheet" href="tablero.css?v=f26201e8d53b3bf0f9afadd59e3b9a0b4d67d6638b00885be2bbd3f1f1536b37"><script defer src="datos.js?v=9c8181d454e59d46b661023f8b4f9da1be24ff3e5ba9770fe8194afd3291d6ab"></script><script defer src="sifilis-local.js?v=eb937ed7e696e6b89b0c40c499ac1662954489f617b2821fdbd44c3e2dfa8a61"></script><script defer src="tablero.js?v=26ad190cf5ffae4d35c20ef2ad4037ae05ce550cdb1f5fc3b241f1e5f7ed5e86"></script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tablero Epidemiológico de VIH y sífilis en Argentina.</title><link rel="stylesheet" href="tablero.css?v=067eed1a116cc075daa1240e5f79c0fd06f920573623c44a212692eaf4c4fd4a"><script defer src="datos.js?v=bd45ae0fa5238463744c01c6a73522baeae7a2dcb88735e924013e219966902b"></script><script defer src="sifilis-local.js?v=eb937ed7e696e6b89b0c40c499ac1662954489f617b2821fdbd44c3e2dfa8a61"></script><script defer src="transmision-vertical-local.js?v=687f70cac5bec14970787f670c655088dec1f08815ef0401a74d99fd54f9e458"></script><script defer src="tablero.js?v=61ca1860bd9bee2721bfac379a78a559b836b462598358de751bad073531cc65"></script></head>
 <body>
 <div class="reporte-viewport"><main>
-<header><h1>Tablero epidemiológico de VIH en Argentina</h1><div class="logo-institucional"><img src="logo-institucional.jpg?v=9d30879857f6b8a193ab15d18e3f5077c43b7bac5452ae0323095294196f23f1" alt="Dirección de Respuesta al VIH, ITS, Hepatitis Virales y Tuberculosis. Ministerio de Salud de la República Argentina."></div></header>
+<header><h1>Tablero Epidemiológico de VIH y sífilis en Argentina.</h1><div class="logo-institucional"><img src="logo-institucional.jpg?v=9d30879857f6b8a193ab15d18e3f5077c43b7bac5452ae0323095294196f23f1" alt="Dirección de Respuesta al VIH, ITS, Hepatitis Virales y Tuberculosis. Ministerio de Salud de la República Argentina."></div></header>
 <nav aria-label="Secciones del tablero" id="navegacion"></nav>
 <div id="demo" hidden>DEMOSTRACIÓN · Datos ficticios para verificar el funcionamiento.</div>
 <div class="titulo-vista"><h2 id="titulo" tabindex="-1"></h2><button id="restablecer">Restablecer filtros</button></div>
@@ -64,6 +64,11 @@
   <p>La comparación por edad usa la edad registrada en el archivo de coinfección, que no especifica a cuál de los diagnósticos corresponde. El total nacional incluye registros sin provincia informada. Centro incluye CABA, Buenos Aires, Córdoba, Entre Ríos y Santa Fe.</p>
   <p>«Todas las edades» y «Ambos sexos» incluyen respectivamente los registros sin edad o sin sexo informado.</p>
   <p>Cuando el recuento de coinfecciones supera el total de VIH del grupo, se omite la barra y la proporción de esa categoría. Los conteos quedan disponibles en «Ver datos».</p>
+</template>
+<template id="metodologia-transmision-vertical">
+  <p>La tabla presenta los expuestos perinatales, los casos cerrados y los confirmados. Las proporciones de confirmación usan como denominador los casos cerrados o todos los expuestos, según el indicador. Para la presentación, las celdas vacías del archivo original se muestran como 0.</p>
+  <p>El gráfico de cargas virales usa la clasificación «Realizada» de la fuente. El de laboratorio muestra la distribución de los estados registrados para cada ventana. Cada gráfico usa el total de la cohorte de su propio archivo, que puede diferir del total de la tabla de casos.</p>
+  <p>El total de Argentina se toma de las filas nacionales e incluye los registros sin jurisdicción informada en los archivos de seguimiento.</p>
 </template>
 <template id="metodologia-resumen">
   <p>Las tarjetas muestran 2025 o, cuando falta ese dato, 2024. Diagnóstico tardío y enfermedad avanzada usan 2024–2025, con 2022–2023 como bienio de comparación. Las líneas anuales muestran hasta cinco años. La referencia nacional corresponde al mismo período que el valor territorial.</p>

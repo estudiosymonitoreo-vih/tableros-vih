@@ -7,6 +7,7 @@ if (!D) { document.getElementById('contenido').textContent='No se pudieron carga
 const T=D.tablas, $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const botonRestablecer=$('restablecer');
 const sifilis=window.SNVS_SIFILIS_LOCAL;
+const vertical=window.SNVS_VERTICAL_LOCAL;
 const porcentajesDT=new WeakMap();
 // El umbral usa los conteos de la selección, antes de redondear porcentajes.
 for(const nombre of ['diagnostico','diagnostico_vias','diagnostico_regional'])if(T[nombre])T[nombre]=T[nombre].map(r=>{
@@ -51,6 +52,7 @@ paginas.unshift(['resumen','RESUMEN INDICADORES',iconoSifilis]);
 if(sifilis?.datos?.length)paginas.splice(-1,0,['sifilis','ITS · Sífilis',iconoSifilis]);
 if(sifilis?.tamizaje||sifilis?.tamizaje_gestantes)paginas.splice(-1,0,['sifilis-territorio','ITS · Tamizaje de sífilis',iconoSifilis]);
 if(sifilis?.coinfeccion?.length)paginas.splice(-1,0,['sifilis-coinfeccion','ITS · Coinfección VIH–Sífilis',iconoSifilis]);
+if(vertical)paginas.splice(-1,0,['transmision-vertical','VIH · Transmisión vertical',iconoSifilis]);
 const edades=['Todas las edades','0-9','10-14','15-19','20-24','25-34','35-44','45-54','55-64','65 o más'];
 const generos=['Todos los géneros','Varón','Mujer','Mujer trans','Varón trans'];
 const regiones=['GBA','Centro','Cuyo','NEA','NOA','Patagonia'];
@@ -81,7 +83,7 @@ function abrirMetodologia(){
 }
 function ajustarPantalla(){
  // Redibujar las coordenadas con el espacio real, sin escalar texto ni mapas.
- document.querySelectorAll(innerWidth<=700?'.demografia-bloques svg.grafico, .diagnostico-evolucion svg.grafico, .pagina-sifilis svg.grafico':'svg.grafico').forEach(s=>{
+ document.querySelectorAll(innerWidth<=700?'.demografia-bloques svg.grafico, .diagnostico-evolucion svg.grafico, .pagina-sifilis svg.grafico, .transmision-vertical svg.grafico':'svg.grafico').forEach(s=>{
   const ancho=s.clientWidth,alto=s.clientHeight;
   if(ancho>0&&alto>0)s.dibujar?.(ancho,alto);
  });
@@ -132,14 +134,14 @@ const encabezadosDetalle={
  casos_tardio:'Casos de diagnóstico tardío',casos_avanzada:'Casos de enfermedad avanzada',
  insuficiente:'Datos insuficientes',n:'N'
 };
-function detalle(host,filas,{valorPorcentual=false}={}){
- muestra(host,filas);
+function detalle(host,filas,{valorPorcentual=false,mostrarMuestra=true,nombreCsv}={}){
+ if(mostrarMuestra)muestra(host,filas);
  const scroll=nodo('div',null,'tabla-scroll'),table=nodo('table');
  const campos=filas.length?Object.keys(filas[0]):[],head=nodo('thead'),hr=nodo('tr');
  const esAnio=c=>/^(?:anio|año)(?:[_ ]|$)/i.test(c.trim());
  const porcentaje=(c,r)=>c==='valor'
   ?valorPorcentual||r.indicador==='Porcentaje'
-  :/^(porcentaje|positividad|tardio|avanzada|noAvanzado)$/i.test(c)||c.includes('%');
+  :/^(porcentaje(?:_.*)?|positividad|tardio|avanzada|noAvanzado)$/i.test(c)||c.includes('%');
  const numericas=new Set(campos.filter(c=>filas.some(r=>typeof r[c]==='number'||porcentaje(c,r))));
  campos.forEach(c=>{
   const texto=c.replaceAll('_',' ');
@@ -161,34 +163,78 @@ function detalle(host,filas,{valorPorcentual=false}={}){
  });table.append(body);scroll.append(table);
  const acciones=nodo('div',null,'acciones-datos'),ver=nodo('button','Ver datos'),b=nodo('button','Descargar CSV');
  ver.onclick=()=>abrirDialogo(host.dataset.tituloDatos||host.querySelector('h3')?.textContent||'Datos del gráfico',scroll);
- b.disabled=!filas.length;b.onclick=()=>{const csv=[campos,...filas.map(r=>campos.map(c=>r[c]??''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=nodo('a');a.href=url;a.download=pagina.startsWith('sifilis')?`${pagina}.csv`:`vih-${pagina}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};acciones.append(ver,b);host.append(acciones);
+ b.disabled=!filas.length;b.onclick=()=>{const csv=[campos,...filas.map(r=>campos.map(c=>r[c]??''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=nodo('a');a.href=url;a.download=nombreCsv??(pagina.startsWith('sifilis')?`${pagina}.csv`:`vih-${pagina}.csv`);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};acciones.append(ver,b);host.append(acciones);
 }
 function vacio(host){host.append(nodo('p','Sin datos para esta selección.','vacio'));}
 function abreviarVia(v){return ({'Prácticas sexuales con mujeres sin protección':'Sexual con mujeres (sin protección)','Prácticas sexuales con varones sin protección':'Sexual con varones (sin protección)','Prácticas sexuales con trans sin protección':'Sexual con personas trans (sin protección)','Uso compartido de equipo de inyección en los últimos 10 años':'Equipo de inyección compartido'})[v]||v;}
-function leyenda(host,series){const l=nodo('div',null,'leyenda');series.forEach((s,i)=>{const t=nodo('span'),m=nodo('i',null,'muestra');m.style.background=colores[i%colores.length];t.append(m,document.createTextNode(textoVisible(abreviarVia(s))));t.title=s;l.append(t);});host.append(l);}
+function leyenda(host,series,coloresSeries){const l=nodo('div',null,'leyenda');series.forEach((s,i)=>{const t=nodo('span'),m=nodo('i',null,'muestra');m.style.background=coloresSeries?.[s]||colores[i%colores.length];t.append(m,document.createTextNode(textoVisible(abreviarVia(s))));t.title=s;l.append(t);});host.append(l);return l;}
 function incluirPeriodoTitulo(host,filas){
  const titulo=host.querySelector('h3');if(!titulo||/\b(?:19|20)\d{2}\b/.test(titulo.textContent))return;
  const anos=uniq(filas.map(r=>r.anio).filter(a=>Number.isInteger(a)&&a>=1900&&a<=2099)).sort((a,b)=>a-b);
  if(anos.length)titulo.textContent+=` · ${anos[0]===anos.at(-1)?anos[0]:anos[0]+'–'+anos.at(-1)}`;
 }
-function grafico(host,filas,{tipo='linea',porcentaje=false,maximoPorcentaje=100,unidad='',ordenSeries=null,decimales=1,datosDetalle=null,ancho=720,alto=390,ordenX=null,coloresSeries=null,separacionBarras=1,tooltips=true,rotularTotales=false,proporcionFija=false}={}){
+function dibujarApiladoPorcentualHorizontal(s,w,h,categorias,series,matriz,coloresSeries,rotularAlFinal){
+ const izquierda=84,derecha=24,arriba=8,abajo=27;
+ const ancho=Math.max(1,w-izquierda-derecha),alto=Math.max(1,h-arriba-abajo);
+ const altoFila=alto/categorias.length,altoBarra=altoFila*.68;
+ const posicionX=porcentaje=>izquierda+ancho*porcentaje/100;
+ for(const porcentaje of [0,25,50,75,100]){
+  const x=posicionX(porcentaje),ancla=porcentaje===0?'start':porcentaje===100?'end':'middle';
+  s.append(svg('line',{x1:x,x2:x,y1:arriba,y2:arriba+alto,class:'rejilla'}),
+   svg('text',{x,y:h-7,'text-anchor':ancla},`${porcentaje}%`));
+ }
+ for(const [i,categoria] of categorias.entries()){
+  const centro=arriba+(i+.5)*altoFila;
+  const rotuloExterno=rotularAlFinal.includes(categoria);
+  s.append(svg('text',{x:izquierda-8,y:centro+4,'text-anchor':'end'},categoria));
+  let acumulado=0;
+  for(const [j,serie] of series.entries()){
+   const valor=matriz.get(`${categoria}|${serie}`);
+   if(!(valor>0))continue;
+   const x=posicionX(acumulado),anchoSegmento=ancho*valor/100;
+   const etiqueta=`${fmt(valor)}%`,tooltip=`${categoria} · ${serie}: ${etiqueta}`;
+   s.append(tituloSVG(svg('rect',{x,y:centro-altoBarra/2,width:anchoSegmento,height:altoBarra,
+    fill:coloresSeries?.[serie]||colores[j%colores.length],tabindex:0,'aria-label':tooltip}),tooltip));
+   if(!rotuloExterno&&anchoSegmento>=36)s.append(svg('text',{x:x+anchoSegmento/2,y:centro+4,
+    'text-anchor':'middle',class:'valor-apilado'},etiqueta));
+   acumulado+=valor;
+  }
+  if(rotuloExterno){
+   const extremo=posicionX(acumulado),cabeFuera=w-extremo>=40;
+   s.append(svg('text',{x:extremo+(cabeFuera?6:-6),y:centro+4,
+    'text-anchor':cabeFuera?'start':'end',class:'valor-apilado'},`${fmt(acumulado)}%`));
+  }
+ }
+}
+function grafico(host,filas,{tipo='linea',porcentaje=false,maximoPorcentaje=100,unidad='',ordenSeries=null,decimales=1,datosDetalle=null,ancho=720,alto=390,ordenX=null,coloresSeries=null,separacionBarras=1,tooltips=true,rotularTotales=false,rotularAlFinal=[],proporcionFija=false,soloGrafico=false}={}){
  incluirPeriodoTitulo(host,filas);
  const formatoDetalle={valorPorcentual:porcentaje&&!datosDetalle};
- if(!filas.some(r=>r.valor!=null)&&!filas.some(r=>r.insuficiente)){vacio(host);detalle(host,datosDetalle||filas,formatoDetalle);return;}
+ if(!filas.some(r=>r.valor!=null)&&!filas.some(r=>r.insuficiente)){
+  vacio(host);
+  if(!soloGrafico)detalle(host,datosDetalle||filas,formatoDetalle);
+  return;
+ }
  const xs=ordenX?ordenX.filter(x=>filas.some(r=>r.anio===x)):uniq(filas.map(r=>r.anio)).sort((a,b)=>a-b),series=ordenSeries?ordenSeries.filter(s=>filas.some(r=>r.serie===s)):uniq(filas.map(r=>r.serie||'Valor'));
  const totales=new Map();
  if(tipo==='apilado')for(const {anio,valor} of filas){
   if(valor!=null)totales.set(anio,(totales.get(anio)??0)+valor);
  }
+ const matriz=new Map(filas.map(r=>[`${r.anio}|${r.serie||'Valor'}`,r.valor]));
  const s=svg('svg',{class:'grafico',role:'img','aria-label':host.querySelector('h3').textContent});
  const dibujar=(w,h)=>{
- const diagnosticoCompacto=!!host.closest('.diagnostico-con-vias'),compacto=diagnosticoCompacto||!!host.closest('.demografia-bloques'),L=compacto?42:55,R=compacto?16:22,U=compacto?16:35,B=diagnosticoCompacto?31:compacto?27:42,iw=Math.max(1,w-L-R),ih=Math.max(1,h-U-B);
- s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.replaceChildren();if(tooltips===true)tituloSVG(s,host.querySelector('h3').textContent+'. Los valores están disponibles en la tabla debajo del gráfico.');
+ s.setAttribute('viewBox',`0 0 ${w} ${h}`);s.replaceChildren();if(tooltips===true)tituloSVG(s,host.querySelector('h3').textContent+'. Los valores están disponibles en «Ver datos».');
+ if(tipo==='apilado-horizontal'){
+  dibujarApiladoPorcentualHorizontal(s,w,h,xs,series,matriz,coloresSeries,rotularAlFinal);
+  return;
+ }
+ const diagnosticoCompacto=!!host.closest('.diagnostico-con-vias'),compacto=diagnosticoCompacto||!!host.closest('.demografia-bloques');
+ const esVertical=!!host.closest('.transmision-vertical');
+ const L=compacto?42:55,R=compacto?16:22,U=compacto?16:esVertical?23:35,B=diagnosticoCompacto?31:compacto?27:esVertical?29:42;
+ const iw=Math.max(1,w-L-R),ih=Math.max(1,h-U-B);
  const max=porcentaje&&maximoPorcentaje!=null?maximoPorcentaje:Math.max(1,...(tipo==='apilado'?totales.values():filas.map(r=>r.valor??0)))*1.13;
  const x=i=>L+(i+.5)*iw/xs.length, y=v=>U+ih*(1-v/max);
  for(let j=0;j<=4;j++){const v=max*j/4,yy=y(v);s.append(svg('line',{x1:L,x2:w-R,y1:yy,y2:yy,class:'rejilla'}),svg('text',{x:L-10,y:yy+4,'text-anchor':'end'},fmt(v,v<5?1:0)+(porcentaje?'%':'')));}
  xs.forEach((a,i)=>s.append(svg('text',{x:x(i),y:h-17,'text-anchor':'middle'},a)));
- const matriz=new Map(filas.map(r=>[`${r.anio}|${r.serie||'Valor'}`,r.valor]));
  const coloresBarras=new Map(filas.filter(r=>r.color).map(r=>[`${r.anio}|${r.serie||'Valor'}`,r.color]));
  series.forEach((nombre,j)=>{let segmentos=[],tramo=[];xs.forEach((a,i)=>{const v=matriz.get(`${a}|${nombre}`);if(v==null){if(tipo==='barras'&&j===0&&filas.some(r=>r.anio===a&&r.insuficiente))s.append(svg('text',{x:x(i),y:y(0)-12,'text-anchor':'middle',class:'sin-datos-suficientes'},'Sin datos suficientes'));if(tramo.length)segmentos.push(tramo);tramo=[];return;}
  const color=(tipo==='linea'||tipo==='puntos')&&series.length===1?'#73d4ef':(coloresBarras.get(`${a}|${nombre}`)||coloresSeries?.[nombre]||colores[j%colores.length]),etiqueta=exacto(v,porcentaje?1:decimales)+(porcentaje?'%':''),tooltip=`${a==='Todas'?'Todas las edades':a} · ${nombre}: ${fmt(v)}${porcentaje?'%':unidad?' '+unidad:''}`;
@@ -220,7 +266,11 @@ function grafico(host,filas,{tipo='linea',porcentaje=false,maximoPorcentaje=100,
  };
  if(!proporcionFija)s.dibujar=dibujar;
  dibujar(ancho,alto);
- host.append(s);leyenda(host,series);if(coloresSeries)host.querySelectorAll('.leyenda .muestra').forEach((m,i)=>m.style.background=coloresSeries[series[i]]||colores[i%colores.length]);if((tipo==='linea'||tipo==='puntos')&&series.length===1)host.querySelector('.leyenda .muestra').style.background='#73d4ef';detalle(host,datosDetalle||filas,formatoDetalle);
+ host.append(s);
+ if(soloGrafico)return;
+ leyenda(host,series,coloresSeries);
+ if((tipo==='linea'||tipo==='puntos')&&series.length===1)host.querySelector('.leyenda .muestra').style.background='#73d4ef';
+ detalle(host,datosDetalle||filas,formatoDetalle);
  // La mediana conserva rótulos y accesibilidad, sin tooltips tampoco en su leyenda.
  if(!tooltips)host.querySelectorAll('.leyenda [title]').forEach(n=>n.removeAttribute('title'));
 }
@@ -298,7 +348,7 @@ function qrTablero(){
 }
 function prepararLeyendasPng(copia){
  const leyendas=[];
- for(const original of copia.querySelectorAll('.leyenda')){
+ for(const original of copia.querySelectorAll('.leyenda:not(.leyenda-lateral)')){
   original.remove();
   if(original.hidden||original.style.display==='none'||!original.childElementCount)continue;
   // El PNG necesita una leyenda de altura libre, independiente de la grilla y el scroll de pantalla.
@@ -1175,6 +1225,91 @@ function seccionCoinfeccion(host){
   filas(Object.keys(sifilis.regiones),g=>[anio,g,edad]),porSexo,medidas);
  host.append(nodo('p','Se considera coinfección cuando una persona recibe los diagnósticos de VIH y sífilis en el mismo año calendario. La proporción se calcula sobre el total de diagnósticos de VIH. La comparación regional abarca todo el país.','nota nota-coinfeccion'));
 }
+function seccionTransmisionVertical(host){
+ const contenido=layout(host,'transmision-vertical');
+ const banda=controles(layout(contenido,'banda-filtros'));
+ const geografia=filtro(banda,vertical.casos,'geografia','Jurisdicción','geografia','Argentina',false,['Argentina']);
+ const seleccion=filas=>filas.filter(r=>r.geografia===geografia).sort((a,b)=>a.anio-b.anio);
+ const periodo='2023 y 2024';
+ const indicadores=layout(contenido,'vertical-indicadores');
+ const principales=layout(indicadores,'vertical-columnas vertical-principales');
+ const casos=panel(principales,`Proporción de casos de transmisión perinatal del VIH · ${geografia}, ${periodo}`);
+ const filas=seleccion(vertical.casos);
+ const tabla=nodo('table'), encabezado=nodo('thead'), cabecera=nodo('tr'), cuerpo=nodo('tbody');
+ const campos=[
+  ['Expuestos','expuestos'],['Casos cerrados','cerrados'],['Porcentaje de casos cerrados','pct_cerrados'],
+  ['Casos confirmados','confirmados'],['Confirmados sobre casos cerrados','pct_sobre_cerrados'],
+  ['Confirmados sobre todos los expuestos','pct_sobre_expuestos']
+ ];
+ for(const titulo of ['Indicador',...filas.map(r=>r.anio)]){
+  const th=nodo('th',titulo);th.scope='col';cabecera.append(th);
+ }
+ encabezado.append(cabecera);
+ for(const [etiqueta,clave] of campos){
+  const fila=nodo('tr'), th=nodo('th',etiqueta);th.scope='row';fila.append(th);
+  for(const r of filas){
+   const valor=r[clave], texto=valor==null?'0':clave.startsWith('pct_')?`${exacto(valor,2)} %`:fmt(valor,0);
+   fila.append(nodo('td',texto));
+  }
+  cuerpo.append(fila);
+ }
+ tabla.append(encabezado,cuerpo);
+ layout(casos,'tabla-scroll vertical-tabla').append(tabla);
+
+ const cargas=panel(principales,`Porcentaje de cargas virales realizadas antes de los dos meses de vida, según año de nacimiento · ${geografia}, ${periodo}`);
+ cargas.classList.add('vertical-cargas');
+ const cargasFilas=seleccion(vertical.cargas).map(r=>({
+  anio:r.anio,geografia,realizadas:r.realizadas,expuestos:r.total,porcentaje:r.porcentaje,
+  no_realizadas:r.total-r.realizadas,porcentaje_no_realizadas:100-r.porcentaje
+ }));
+ const barrasCargas=cargasFilas.flatMap(r=>[
+  {anio:r.anio,serie:'Realizadas antes de los dos meses',valor:r.porcentaje},
+  {anio:r.anio,serie:'No realizado antes de los 2 meses',valor:r.porcentaje_no_realizadas}
+ ]);
+ grafico(cargas,barrasCargas,{tipo:'barras',porcentaje:true,separacionBarras:12,datosDetalle:cargasFilas});
+ cargas.querySelector('.muestra-n').remove();
+ if(cargasFilas.length)cargas.insertBefore(
+  nodo('p',cargasFilas.map(r=>`${r.anio} · ${fmt(r.realizadas,0)} de ${fmt(r.expuestos,0)}`).join(' | '),'nota'),
+  cargas.querySelector('.acciones-datos')
+ );
+
+ const tituloLab=`Porcentaje de pruebas de laboratorio realizadas según algoritmo diagnóstico en expuestos perinatales · ${geografia}, ${periodo}`;
+ const laboratorio=panel(indicadores,tituloLab);
+ laboratorio.classList.add('vertical-laboratorio');
+ const comparacion=layout(laboratorio,'vertical-columnas');
+ const ventanaFinal='Mayor a 18 meses';
+ const ventanas={
+  '48 a 72 hs':'48–72 h','14 a 21 dias':'14–21 d','6 a 8 semanas':'6–8 sem.',
+  '12 a 16 semanas':'12–16 sem.',[ventanaFinal]:'>18 meses'
+ };
+ const etiquetasEstado={EN_VENTANA:'En término',TARDIA:'Tardía',NO_REALIZADA:'No realizada'};
+ const paleta={'En término':'#4c94f1','Tardía':'#efa056','No realizada':'#657794'};
+ const ordenSeries=Object.values(etiquetasEstado);
+ const registrosLab=seleccion(vertical.laboratorio);
+ const labFilas=[];
+ for(const anio of [2023,2024]){
+  const porAnio=registrosLab.filter(r=>r.anio===anio&&r.estado!=='PENDIENTE');
+  const registroFinal=registrosLab.find(r=>r.anio===anio&&r.ventana===ventanaFinal);
+  if(registroFinal&&!porAnio.some(r=>r.ventana===ventanaFinal)){
+   porAnio.push({...registroFinal,estado:'EN_VENTANA',casos:0,porcentaje:0});
+  }
+  labFilas.push(...porAnio);
+  const porAnioPanel=panel(comparacion,String(anio));
+  grafico(porAnioPanel,porAnio.map(r=>({anio:ventanas[r.ventana],serie:etiquetasEstado[r.estado],valor:r.porcentaje})),{
+   tipo:'apilado-horizontal',porcentaje:true,ordenX:Object.values(ventanas),ordenSeries,coloresSeries:paleta,
+   rotularAlFinal:[ventanas[ventanaFinal]],soloGrafico:true
+  });
+  if(porAnio.length)porAnioPanel.append(nodo('p',`n = ${fmt(porAnio[0].total,0)}`,'nota'));
+ }
+ const estadosPresentes=new Set(labFilas.map(r=>etiquetasEstado[r.estado]));
+ if(estadosPresentes.size){
+  leyenda(comparacion,ordenSeries.filter(estado=>estadosPresentes.has(estado)),paleta).classList.add('leyenda-lateral');
+ }
+ detalle(laboratorio,labFilas.map(r=>({
+  anio:r.anio,geografia,ventana:ventanas[r.ventana],estado:etiquetasEstado[r.estado],
+  casos:r.casos,expuestos:r.total,porcentaje:r.porcentaje
+ })),{mostrarMuestra:false,nombreCsv:'vih-transmision-vertical-laboratorio.csv'});
+}
 function seccionResumen(host){
  const aniosResumen=[2020,2021,2022,2023,2024,2025],todas='Todas las edades',ambos='Ambos sexos';
  const clave=(anio,geo)=>`${anio}|${geo}`;
@@ -1373,7 +1508,7 @@ function crearBandaFiltros(control,titulo,alcance){
  h.append(icono,document.createTextNode(titulo),nodo('span',alcance,'filtro-alcance'));banda.append(h,control);return banda;
 }
 function presentarResumen(){
- if(pagina==='resumen'||pagina==='definiciones'||pagina==='mortalidad'||pagina==='genero'||pagina.startsWith('sifilis'))return;
+ if(['resumen','definiciones','mortalidad','genero','transmision-vertical'].includes(pagina)||pagina.startsWith('sifilis'))return;
  const host=$('contenido'),e=estados[pagina],ultimo=anios.at(-1),tarjetas=[];
  const esNumero=v=>typeof v==='number'&&Number.isFinite(v);
  const porcentaje=v=>esNumero(v)?exacto(v,1)+'%':'Sin datos';
@@ -1468,9 +1603,13 @@ function render(){if(!estados[pagina])estados[pagina]={};const page=paginas.find
   $('periodo').textContent='Fuentes: SNVS / SISA · INDEC · DEIS';
   $('fecha-exportacion').textContent='';
  }
+ if(pagina==='transmision-vertical'){
+  $('periodo').textContent='Fuente: Elaboración a partir de reportes del evento VIH-expuesto perinatal en el Sistema Nacional de Vigilancia de la Salud (SNVS 2.0).';
+  $('fecha-exportacion').textContent=`Corte de datos al ${vertical.corte}`;
+ }
  $('contenido').replaceChildren();document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.pagina===pagina?'page':'false'));
  const host=$('contenido');
- ({resumen:seccionResumen,casos:seccionCasos,geografia:seccionGeografia,genero:seccionGenero,vias:seccionVias,diagnostico:seccionDiagnostico,'mapas-diagnostico':seccionMapasDiagnostico,mortalidad:seccionMortalidad,sifilis:seccionSifilis,'sifilis-territorio':seccionTamizajeSifilis,'sifilis-coinfeccion':seccionCoinfeccion,definiciones:seccionDefiniciones})[pagina](host);
+ ({resumen:seccionResumen,casos:seccionCasos,geografia:seccionGeografia,genero:seccionGenero,vias:seccionVias,diagnostico:seccionDiagnostico,'mapas-diagnostico':seccionMapasDiagnostico,mortalidad:seccionMortalidad,sifilis:seccionSifilis,'sifilis-territorio':seccionTamizajeSifilis,'sifilis-coinfeccion':seccionCoinfeccion,'transmision-vertical':seccionTransmisionVertical,definiciones:seccionDefiniciones})[pagina](host);
  presentarResumen();
  const filtros=host.querySelector('.banda-doble > :last-child .controles') ||
   host.querySelector('.controles');
