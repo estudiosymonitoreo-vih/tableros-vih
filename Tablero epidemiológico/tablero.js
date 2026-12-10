@@ -1401,6 +1401,7 @@ function seccionResumen(host){
  const grilla=layout(host,'portada-resumen'),izquierda=layout(grilla,'portada-izquierda');
  const c=controles(layout(izquierda,'banda-filtros portada-geografia'));
  const geografia=selectorSifilis(c,'geografia',ordenGeos,'Ámbito geográfico','Argentina');
+ const esRegion=regiones.includes(geografia);
  const tono=(ordenGeos.indexOf(geografia)*137.5)%360;
  grilla.style.setProperty('--borde-geografia',geografia==='Argentina'?'#536e91':`hsl(${tono} 62% 68%)`);
  const izq=layout(izquierda,'portada-indicadores');
@@ -1484,14 +1485,17 @@ function seccionResumen(host){
  const subVias=layout(viasVarones,'portada-genero-series');
  sexual.slice(0,2).forEach(m=>indicadorEn(subVias,m,m.titulo.replace('Varones · ','')));
  indicadorEn(izq,sexual[2],'Vías de transmisión sexual de VIH en mujeres');
- indicadores.slice(3).forEach(m=>indicadorEn(izq,m));
- indicadoresVertical.forEach((m,i)=>{
-  const tarjeta=indicadorEn(izq,m);
-  if(i===0)tarjeta.classList.add('portada-inicio-fila');
- });
+ indicadores.slice(3,5).forEach(m=>indicadorEn(izq,m));
+ if(!esRegion){
+  indicadores.slice(5).forEach(m=>indicadorEn(izq,m));
+  indicadoresVertical.forEach((m,i)=>{
+   const tarjeta=indicadorEn(izq,m);
+   if(i===0)tarjeta.classList.add('portada-inicio-fila');
+  });
+ }
  const provincias=ordenGeos.filter(g=>!regiones.includes(g)&&g!=='Argentina');
  const anioMapa=(indicador.bienal?[2025,2023]:[2025,2024]).find(a=>provincias.some(g=>Number.isFinite(indicador.valor(a,g))));
- const realce=geografia==='Argentina'?[]:regiones.includes(geografia)
+ const realce=geografia==='Argentina'?[]:esRegion
   ?uniq(D.mapa.territorios.features.filter(f=>f.properties.region===geografia).map(f=>nombreMapa(f.id)).filter(n=>provincias.includes(n)))
   :[geografia];
  const nombreIndicador=indicador.tituloExportacion||
