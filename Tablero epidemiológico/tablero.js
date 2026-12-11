@@ -462,8 +462,7 @@ async function descargarPanel(panel,titulo,escala){
  enlace.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function menuDescargaPanel(panel,tituloImagen,{grafico=false,info}={}){
- const etiqueta=grafico?'Descargar gráfico':'Descargar imagen';
+function menuDescargaPanel(panel,tituloImagen,{grafico=false,info,etiqueta=grafico?'Descargar gráfico':'Descargar imagen'}={}){
  const descarga=nodo('details',null,grafico?'descarga-grafico':'descarga-mapa');
  const etiquetaDescarga=nodo('summary',etiqueta);
  etiquetaDescarga.setAttribute('aria-label',`${etiqueta}${grafico?':':' de'} ${tituloImagen}`);
@@ -1237,25 +1236,27 @@ function mapaTransmisionVertical(host){
   {indicador:'% de casos cerrados',campo:'pct_cerrados'},
   {indicador:'N° de casos confirmados',campo:'confirmados'},
   {indicador:'% de confirmados sobre casos cerrados',campo:'pct_sobre_cerrados'},
-  {indicador:'% de confirmados sobre todos los expuestos',campo:'pct_sobre_expuestos'}
+  {indicador:'% de confirmados sobre todos los expuestos',campo:'pct_sobre_expuestos'},
+  {indicador:'% de cargas virales realizadas antes de los dos meses',campo:'porcentaje',fuente:vertical.cargas}
  ];
  const p=panel(host,'Transmisión vertical del VIH por jurisdicción');
  p.classList.add('vertical-mapa');
  const filtros=controles(layout(p,'banda-filtros'));
  const anio=filtro(filtros,vertical.casos,'anio','Año del mapa','anio',2024);
+ const nombreParaOrdenar=nombre=>nombre.replace(/^(?:%|N°) de /,'');
+ const orden=opciones.map(r=>r.indicador).sort((a,b)=>nombreParaOrdenar(a).localeCompare(nombreParaOrdenar(b),'es'));
  const indicador=filtro(filtros,opciones,'indicador','Indicador del mapa','indicador',opciones[0].indicador,
-  false,opciones.map(r=>r.indicador),undefined,true);
- const {campo}=opciones.find(r=>r.indicador===indicador);
- const porcentual=campo.startsWith('pct_');
- const casosPorProvincia=new Map(vertical.casos.filter(r=>r.anio===anio).map(r=>[r.geografia,r]));
+  false,orden,undefined,true);
+ const {campo,fuente=vertical.casos}=opciones.find(r=>r.indicador===indicador);
+ const porcentual=indicador.startsWith('%');
+ const datosPorProvincia=new Map(fuente.filter(r=>r.anio===anio).map(r=>[r.geografia,r]));
  const filas=D.mapa.provincias.features.map(({id})=>{
-  const geografia=nombreMapa(id),fila=casosPorProvincia.get(geografia);
+  const geografia=nombreMapa(id),fila=datosPorProvincia.get(geografia);
   const valor=campo==='confirmados'?confirmadosTransmisionVertical(fila):fila?.[campo]??null;
   return {anio,geografia,indicador,valor};
  });
- mapa(p,filas,'valor',porcentual?'%':'','#237bd1','Argentina',{
-  soloMapa:true,decimales:porcentual?2:0,tituloImagen:tituloMapaExportado(indicador,anio)
- });
+ p.dataset.tituloExportacion=tituloMapaExportado(indicador,anio);
+ mapa(p,filas,'valor',porcentual?'%':'','#237bd1','Argentina',{soloMapa:true,decimales:porcentual?2:0});
  detalle(p,filas,{mostrarMuestra:false,valorPorcentual:porcentual,decimalesPorcentaje:2,
   nombreCsv:`vih-transmision-vertical-mapa-${campo}-${anio}.csv`});
 }
@@ -1655,12 +1656,14 @@ function agregarDescargasGraficos(host){
  host.append(estado);
  for(const acciones of host.querySelectorAll('.acciones-datos')){
   const panel=acciones.closest('.panel');
-  if(!panel||panel.classList.contains('vertical-mapa'))continue;
+  if(!panel)continue;
   const titulo=panel.dataset.tituloExportacion||[
    panel.querySelector('h3')?.textContent||panel.dataset.tituloDatos,
    panel.dataset.contextoExportacion
   ].filter(Boolean).join(' · ');
-  if(titulo)acciones.append(menuDescargaPanel(panel,titulo,{grafico:true,info:estado}));
+  if(titulo)acciones.append(menuDescargaPanel(panel,titulo,{
+   grafico:true,info:estado,etiqueta:panel.classList.contains('vertical-mapa')?'Descargar imagen':undefined
+  }));
  }
 }
 function render(){if(!estados[pagina])estados[pagina]={};const page=paginas.find(p=>p[0]===pagina);$('titulo').textContent=page[1];
