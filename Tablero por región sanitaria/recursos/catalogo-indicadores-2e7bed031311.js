@@ -1,0 +1,155 @@
+// Catálogo común de las fichas de los tableros web SVIH.
+"use strict";
+
+window.SVIH_CATALOGO_INDICADORES = Object.freeze({
+  "N_TARV": ["Personas en TARV", "Número de personas con VIH en TARV en el sistema público.", "Se calcula en base a las personas que al momento del análisis de la base disponen de medicación ARV para su tratamiento por VIH. Según la cantidad de tiempo por las que se les dispensó (1, 2 o 3 meses), se les adiciona otros 90 días. A partir de ese momento se dejan de contar."],
+  "N_TARV_criterio_OMS": ["Personas en TARV · criterio OMS/ONUSIDA", "Personas con VIH en TARV en el subsector público al corte, con un margen de 28 días desde la fecha en que termina la medicación dispensada.", "Se suman 28 días a la fecha de fin de la medicación de la dispensa."],
+  "N_prep": ["Personas en PrEP", "Personas con profilaxis preexposición al VIH vigente al corte según las dispensas registradas en el SVIH.", "Se usa el recuento del subsector público para el ámbito seleccionado."],
+  "Porc_caducados": ["Personas en TARV con medicación agotada (%)", "Entre las personas en TARV al corte, porcentaje cuya medicación de la última dispensa ya se agotó.", "La cohorte TARV incluye el margen de hasta 90 días a partir del fin de la medicación. Una demora en registrar un retiro puede afectar el indicador."],
+  "N_instituciones_disp_TARV": ["Instituciones de última dispensa de personas en TARV", "Cantidad de códigos institucionales distintos de la última dispensa de personas con En_TARV igual a Si al corte. Se territorializa con el catálogo de la institución dispensadora y se excluyen códigos faltantes.", "La institución se identifica mediante el último remito VIH y su código institucional. Se excluyen los códigos faltantes."],
+  "Prop_notificados": ["% de personas casos abiertos en el SNVS", "Porcentaje de personas en TARV al corte con notificación registrada en el Sistema Nacional de Vigilancia de la Salud (SNVS).", "El denominador es el total de personas en TARV al corte del agregado seleccionado."],
+  "Prop_caso_confirmado": ["% de personas con casos confirmados en el SNVS", "Porcentaje de personas en TARV al corte con caso de VIH confirmado en el SNVS.", "El denominador es el total de personas en TARV al corte, incluido quien no tiene notificación."],
+  "revincular": ["N° de personas a revincular", "Personas fuera de TARV con retiro en los últimos 12 meses y al menos 90 días desde el vencimiento de la última dispensa.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación."],
+  "Prop_a_revincular": ["% de personas a revincular", "Número de personas a revincular dividido por el número de personas en TARV hace 12 meses, por 100.", "Es una medida distinta de la proporción de pérdida de seguimiento, que usa personas en TARV al corte más personas a revincular."],
+  "Prop_indetectables": ["Carga viral indetectable (<50 copias/mL)", "Porcentaje de personas en TARV con resultado de carga viral inferior a 50 copias/mL entre quienes tienen un resultado válido en los últimos 12 meses.", "Se toma el último resultado válido. Las tarjetas requieren cobertura de al menos 50 % para mostrar el porcentaje. El IC del 95 %, cuando se presenta, se refiere al agregado con datos."],
+  "Prop_con_info_cv": ["Cobertura de datos de carga viral", "Porcentaje de personas en TARV al corte con información válida de carga viral en los últimos 12 meses.", "El denominador es el total de personas en TARV al corte. Las tarjetas de indetectabilidad requieren al menos 50 % de cobertura."],
+  "Prop_DTG_tto": ["% de personas en TARV en tratamiento con Dolutegravir (DTG)", "Proporción de personas con VIH en TARV con esquemas conteniendo Dolutegravir.", "Se calcula en base al último tratamiento ARV en la solapa tratamiento."],
+  "Prop_biterapia": ["% de personas en biterapia", "Personas en TARV al corte cuyo último remito VIH corresponde a una biterapia, como porcentaje del total en TARV.", "Se evalúa el último remito VIH. Se aceptan DTG/3TC, DRV800/3TC y DRV800/DTG, con o sin RTV adicional. Las drogas deben constar en el mismo remito."],
+  "Porc_recomendado": ["Personas de 15 años o más en primera línea con esquema de primera elección (%)", "Porcentaje con esquema de primera elección entre las personas de 15 años o más en primera línea de TARV.", "Esquemas DTG/TDF/XTC, DTG/ABC/XTC, DTG/TAF/XTC o DTG/XTC. XTC agrupa 3TC y FTC."],
+  "Variación_TARV": ["Variación interanual de las personas en TARV", "Cambio porcentual del número de personas en TARV al corte respecto del recuento de hace 12 meses.", "Se calcula 100 × (recuento actual − recuento previo) / recuento previo. Queda sin dato si falta un recuento o el anterior es cero."],
+  "Porc_en_TARV": ["% de personas en TARV por provincia de atención", "Personas en TARV de la jurisdicción de atención, como porcentaje del total nacional en TARV al mismo corte.", "La clasificación usa la jurisdicción de atención."],
+  "Prop_residentes": ["% de personas en TARV por provincia de residencia", "Personas en TARV residentes en la jurisdicción seleccionada, como porcentaje del total nacional en TARV al mismo corte.", "La clasificación usa la jurisdicción de residencia registrada."],
+  "Porc_prep": ["Participación en el total de personas en PrEP", "Personas con PrEP vigente en la jurisdicción de retiro como porcentaje del total nacional en PrEP.", "El numerador usa la provincia asociada al retiro."],
+  "Prop_TARV_1_mes": ["% de personas con dispensa de TARV por un mes", "Porcentaje de personas en TARV cuya última dispensa entregó medicación para un mes.", "Se usa la duración estimada de la medicación en la última dispensa de TARV."],
+  "Prop_TARV_2_mes": ["% de personas con dispensa de TARV por 2 meses", "Porcentaje de personas en TARV cuya última dispensa entregó medicación para dos meses.", "Se usa la duración estimada de la medicación en la última dispensa de TARV."],
+  "Prop_TARV_3_mas": ["% de personas con última dispensa por 3 meses o más", "Porcentaje de personas en TARV cuya última dispensa entregó medicación para tres meses o más.", "Se usa la duración estimada de la medicación en la última dispensa de TARV."],
+  "Porc_tto_1": ["% de personas > 14 años con esquema de primera línea", "Porcentaje en primera línea entre todas las personas de 15 años o más en TARV, incluidas las que carecen de línea.", "La línea se deriva del tratamiento antirretroviral prescripto en el SVIH."],
+  "Porc_tto_2": ["% de personas > 14 años con esquema de segunda línea", "Porcentaje en segunda línea entre todas las personas de 15 años o más en TARV, incluidas las que carecen de línea.", "La línea se deriva del tratamiento antirretroviral prescripto en el SVIH."],
+  "Porc_tto_3": ["% de personas > 14 años con esquema de tercera línea", "Porcentaje en tercera línea entre todas las personas de 15 años o más en TARV, incluidas las que carecen de línea.", "La línea se deriva del tratamiento antirretroviral prescripto en el SVIH."],
+  "Prop_DRV800_tto": ["% de personas en TARV en tratamiento con Darunavir 800 mg", "Porcentaje de personas en TARV al corte cuyo último tratamiento prescripto contiene DRV800.", "El denominador es el total de personas en TARV al corte. Las categorías por fármaco pueden superponerse."],
+  "Prop_EFV_tto": ["% de personas en TARV en tratamiento con Efavirenz", "Porcentaje de personas en TARV al corte cuyo último tratamiento prescripto contiene EFV.", "El denominador es el total de personas en TARV al corte. Las categorías por fármaco pueden superponerse."],
+  "Prop_AZT_tto": ["% de personas en TARV en tratamiento con AZT", "Porcentaje de personas en TARV al corte cuyo último tratamiento prescripto contiene AZT.", "El denominador es el total de personas en TARV al corte. Las categorías por fármaco pueden superponerse."],
+  "Prop_RAL_tto": ["% de personas en TARV en tratamiento con Raltegravir", "Porcentaje de personas en TARV al corte cuyo último tratamiento prescripto contiene RAL.", "El denominador es el total de personas en TARV al corte. Las categorías por fármaco pueden superponerse."],
+  "Prop_NVP_tto": ["% de personas en TARV en tratamiento con Nevirapina", "Porcentaje de personas en TARV al corte cuyo último tratamiento prescripto contiene NVP.", "El denominador es el total de personas en TARV al corte. Las categorías por fármaco pueden superponerse."],
+  "Porc_alternativo": ["% de personas > 14 años con esquema alternativo", "Entre las personas de 15 años o más en primera línea de TARV, porcentaje con un esquema alternativo.", "Se usa la clasificación de esquemas prescriptos de la DRVIHyT."],
+  "Porc_no_recomendado": ["% de personas > 14 años con esquema no recomendado", "Entre las personas de 15 años o más en primera línea de TARV, porcentaje con un esquema no recomendado.", "Se usa la clasificación de esquemas prescriptos de la DRVIHyT."],
+  "Prop_CD4_menor_350": ["% de personas en TARV con menos de 350 CD4", "Entre quienes están en TARV y tienen un CD4 válido en los últimos 12 meses, porcentaje cuyo último resultado es menor que 350.", "Se toma el último resultado al corte. Sin estudios válidos, el porcentaje queda sin dato."],
+  "Prop_CD4_menor_200": ["% de personas en TARV con menos de 200 CD4", "Entre quienes están en TARV y tienen un CD4 válido en los últimos 12 meses, porcentaje cuyo último resultado es menor que 200.", "Se toma el último resultado al corte. Sin estudios válidos, el porcentaje queda sin dato."],
+  "Prop_con_info_cd4": ["Cobertura de datos de CD4 en personas en TARV", "Porcentaje de personas en TARV al corte con un resultado válido de CD4 en los últimos 12 meses.", "La ventana comprende los 12 meses anteriores al corte e incluye el día del corte."],
+  "Mediana_edad_tarv": ["Mediana de edad actual por género en personas en TARV", "Mediana de edad al corte entre las personas en TARV con edad válida, calculada por grupo de género actual.", "La mediana usa edades válidas. Si el tablero incluye el diagrama de caja, también muestra cuartiles, bigotes y cantidad de edades válidas por género."],
+  "Prop_TARV_hasta_24": ["% de personas en TARV de hasta 24 años", "Porcentaje de personas de 24 años o menos entre quienes están en TARV y tienen edad válida al corte.", "Se excluyen las edades faltantes del denominador."],
+  "Prop_TARV_55_mas": ["% de personas en TARV de 55 años o más", "Porcentaje de personas de 55 años o más entre quienes están en TARV y tienen edad válida al corte.", "Se excluyen las edades faltantes del denominador."],
+  "Prom_CV_2026": ["Promedio de cargas virales / persona 2026", "Promedio de estudios de carga viral por persona con al menos un estudio de carga viral en 2026, según la serie anual de Laboratorio.", "Corresponde a los datos disponibles al corte y al agregado de atención seleccionado. Un valor faltante se muestra sin dato."],
+  "Prom_CD4_2026": ["Promedio de CD4 / persona 2026", "Promedio de estudios de CD4 por persona con al menos un estudio de CD4 en 2026, según la serie anual de Laboratorio.", "Corresponde a los datos disponibles al corte y al agregado de atención seleccionado. Un valor faltante se muestra sin dato."],
+  "Prop_perdida_seguimiento": ["Pérdida de seguimiento último año", "Se suman los grupos de 90 a 179 y de 180 días o más desde el vencimiento de la última dispensa. Se divide por esa suma más las personas en TARV y se multiplica por 100.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación. Si falta algún recuento o el denominador es cero, se muestra un guion."],
+  "Porc_casos": ["Diagnósticos de VIH como porcentaje del total nacional", "Diagnósticos de VIH en la jurisdicción de residencia divididos por el total nacional del mismo año, por 100."],
+  "Casos_2024": ["N° de nuevos diagnósticos de VIH", "Número de diagnósticos de VIH notificados al SNVS en el año de referencia.", "El contexto epidemiológico indica el año y el origen del dato. El territorio corresponde a la jurisdicción de residencia."],
+  "Tasa_2024": ["Tasa de VIH por 100 mil habitantes", "Nuevos diagnósticos notificados por cada 100.000 habitantes en el año mostrado.", "La comparación se hace por jurisdicción de residencia."],
+  "Dx_tardio_2023_2024": ["% de diagnóstico tardío de VIH", "Proporción de nuevos diagnósticos tardíos de VIH.", "Se muestra el período publicado en el último Boletín epidemiológico. Se define como el diagnóstico con un CD4 < 350 y/o la presencia de una enfermedad marcadora o no marcadora de sida."],
+  "Enf_avanz_2023_2024": ["% de diagnósticos de VIH con enfermedad avanzada", "Proporción de nuevos diagnósticos de VIH en etapa avanzada de la infección.", "Se muestra el período publicado en el último Boletín epidemiológico. Se define como el diagnóstico con CD4 < 200 y/o eventos clínicos de estadio 3 o 4 de sida."],
+  "Mortalidad_2023": ["Tasa de mortalidad por sida por 100 mil habitantes", "Defunciones por sida por cada 100.000 habitantes en el año mostrado.", "La fuente de defunciones es la Dirección de Estadística e Información de Salud."],
+  "Sifilis_2024": ["Tasa de sífilis por 100 mil habitantes", "Casos de sífilis en población general por cada 100.000 habitantes en el año mostrado.", "Usar el período del contexto epidemiológico activo."],
+  "N_TARV_hace_1_anio": ["Personas en TARV hace 12 meses", "Número de personas con VIH en TARV en el sistema público hace 12 meses.", "Se restan 365 días a la fecha del corte de la base de datos y se busca si las personas estaban en TARV en ese momento en el SVIH, con el mismo criterio que se define quién está en TARV en este momento: duración de la medicación del último remito + 90 días."],
+  "perdidos_90_179": ["Personas sin retiro de TARV · 90 a 179 días", "Personas fuera de TARV con retiro en los últimos 12 meses y entre 90 y 179 días desde el vencimiento de la última dispensa.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación."],
+  "perdidos_180_mas": ["Personas sin retiro de TARV · 180 días o más", "Personas fuera de TARV con retiro en los últimos 12 meses y 180 días o más desde el vencimiento de la última dispensa.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación."],
+  "Dispensa_TARV": ["Personas con al menos una dispensa de TARV en el año", "Personas con al menos una dispensa de TARV registrada en el SVIH durante el año indicado.", "Cada persona se cuenta una sola vez por año, aunque tenga varias dispensas."],
+  "Anio_1er_TARV": ["Personas con primera dispensa de TARV registrada en el año", "Personas con primera dispensa de TARV registrada en el SVIH durante el año indicado.", "Un primer registro en el SVIH puede corresponder a una persona previamente atendida fuera del sistema."],
+  "Personas_en_TARV": ["Personas en TARV al 30 de junio de cada año", "Personas que cumplen el criterio de TARV al 30 de junio de cada año.", "Si el corte disponible del año en curso es anterior al 30 de junio, el tablero presenta el último mes procesado."],
+  "perfil_genero": ["Distribución de personas en TARV por género", "Número y porcentaje de personas en TARV por género actual registrado.", "El total incluye las categorías Otros y Sin información. El gráfico puede omitir categorías con 0 %."],
+  "perfil_edad_genero": ["Distribución de personas en TARV por edad y género", "Distribución de las personas en TARV por grupo etario y género registrados.", "Se usan las categorías de género y grupos de edad de la vista."],
+  "N_TARV_caducado": ["Personas en TARV con medicación agotada", "Personas que siguen en TARV al corte y cuya última medicación dispensada ya se agotó.", "La cohorte TARV incluye el margen de hasta 90 días a partir del fin de la medicación. Una demora en registrar un retiro puede afectar el indicador."],
+  "N_DTG_tto": ["Personas en TARV con dolutegravir", "Número de personas con VIH en TARV con esquemas conteniendo Dolutegravir.", "Se calcula en base al último tratamiento ARV en la solapa tratamiento."],
+  "Biterapia": ["Personas en TARV con biterapia", "Personas en TARV al corte cuyo último remito VIH corresponde a una biterapia según la regla del SVIH.", "Se evalúa el último remito VIH. Se aceptan DTG/3TC, DRV800/3TC y DRV800/DTG, con o sin RTV adicional. Las drogas deben constar en el mismo remito."],
+  "N_recomendado": ["Personas de 15 años o más en primera línea con esquema de primera elección", "Personas de 15 años o más en primera línea de TARV con esquema de primera elección según la clasificación de la DRVIHyT.", "Esquemas DTG/TDF/XTC, DTG/ABC/XTC, DTG/TAF/XTC o DTG/XTC. XTC agrupa 3TC y FTC."],
+  "meses_dispensa": ["Meses de medicación en la última dispensa", "Porcentaje de personas en tratamiento antirretroviral (TARV) según la cantidad de meses de medicación entregada en su última dispensa: 1 mes, 2 meses o tres meses o más.", "Se toma el último remito."],
+  "farmacos": ["Personas en TARV por fármaco", "Recuento o porcentaje de personas en TARV cuyo último tratamiento prescripto incluye el fármaco indicado, según la unidad disponible en el tablero.", "Las categorías pueden superponerse. Se muestran XTC (lamivudina o emtricitabina), DTG, DRV800, RAL, EFV, AZT y NVP según el panel."],
+  "lineas": ["Personas en TARV de 15 años o más por línea de tratamiento", "Personas de 15 años o más en TARV, por primera, segunda y tercera línea. El denominador incluye a las personas con línea sin información.", "Se calcula en base a los ttos prescriptos en el SVIH."],
+  "flujo": ["Evolución de las personas en TARV el último año", "Comparación de las personas en TARV hace un año y ahora.", "Es un gráfico tipo sankey. Los nodos de la izquierda son las personas en TARV hace un año y las altas durante el último año. Los nodos de la derecha son las personas que estaban en TARV hace un año, las altas durante el último año, las fallecidas, pasadas a otro sistema (su última dispensa tenía PUCO o actualmente con obra social) o perdidos entre 3 y 6 meses y de entre 6 y 12 meses (no volvieron a buscar medicación)."],
+  "cohorte": ["Situación de quienes estaban en TARV hace un año", "Distribución al corte de las personas que estaban en TARV hace un año, según su situación actual.", "El denominador es la cohorte de hace un año. Las altas posteriores se contabilizan por separado en el diagrama de flujo."],
+  "estudios_cv": ["Estudios de carga viral por año", "Por año, número de estudios de carga viral, personas con al menos un estudio y promedio de estudios por persona estudiada.", "El promedio divide el número de estudios por el número de personas con al menos un estudio en ese año. Algunos registros pueden faltar por demoras o diferencias de carga."],
+  "estudios_cd4": ["Estudios de CD4 por año", "Por año, número de estudios de CD4, personas con al menos un estudio y promedio de estudios por persona estudiada.", "El promedio divide el número de estudios por el número de personas con al menos un estudio en ese año. Algunos registros pueden faltar por demoras o diferencias de carga."],
+  "PrEP_inicios": ["Personas con primer retiro de PrEP en el año", "Personas con un primer retiro de PrEP registrado durante el año.", "La primera dispensa se identifica en el historial disponible en el SVIH."],
+  "PrEP_retiros": ["Personas con al menos un retiro de PrEP en el año", "Personas con al menos un retiro de PrEP registrado durante el año.", "Una persona se cuenta una sola vez por año."],
+  "PrEP_genero": ["Distribución de personas en PrEP por género", "Recuento y porcentaje de personas en PrEP por género registrado.", "Se identifican las prep a partir de las dispensas de ARV."],
+  "PrEP_genero_edad": ["Distribución de personas en PrEP por género y edad", "Distribución de personas en PrEP por grupo de edad para los grupos de género mostrados.", "Se identifican las prep a partir de las dispensas de ARV."],
+  "residencia": ["Residencia de las personas en TARV", "Personas en TARV por la localidad de residencia registrada, con recuento y participación respecto del total en TARV de la selección.", "Jurisdicción de residencia y territorio de atención son dimensiones distintas."],
+  "cruce_residencia": ["Jurisdicción de residencia y atención", "Cruce de la jurisdicción de residencia registrada y la jurisdicción de atención de las personas en TARV.", "Permite ver atenciones fuera de la jurisdicción de residencia."],
+  "esquemas": ["Principales esquemas de personas en TARV", "Personas en TARV por esquema antirretroviral registrado, con recuento y porcentaje.", "Los esquemas se identifican por la combinación de fármacos. Consultar la ficha de biterapia para su regla específica, basada en el último remito VIH."],
+  "tarv_institucion": ["Personas en TARV por institución", "Recuento de personas en TARV al corte por institución en la tabla correspondiente al territorio seleccionado.", "El porcentaje institucional usa el total de TARV del ámbito que sirve de referencia en ese cuadro."],
+  "distribucion_cd4": ["Distribución de CD4 en personas en TARV", "Distribución por intervalos de CD4 del último resultado válido de las personas en TARV con un estudio en los últimos 12 meses.", "Se divide cada categoría por el total de personas en TARV con resultados válidos. Se muestra con al menos 50 % de cobertura de CD4. Intervalos: <200, 200–349, 350–499 y ≥500."],
+  "prep_institucion": ["Personas en PrEP por institución", "Personas con PrEP vigente según la institución de dispensa.", "El cuadro muestra el recuento institucional. El denominador del porcentaje depende del ámbito y se explicita en la ficha territorial de PrEP."],
+  "prep_mensual": ["Evolución mensual de personas en PrEP", "Personas con PrEP vigente en cada mes del período mostrado.", "Se compara la vigencia registrada en cada corte mensual. Este recuento difiere del número de primeros retiros o de personas con algún retiro durante el año."],
+  "pep_institucion": ["Personas con PeP por institución en los últimos 12 meses", "Personas con un registro de PeP en los últimos 12 meses según la institución asignada por el SVIH.", "La fuente ampliada conserva un registro por persona, prioriza la fuente del evento y puede usar la institución de atención. El porcentaje usa el total de personas de la tabla."],
+  "pep_genero": ["Distribución de las personas que recibieron PeP por género", "Recuento y proporción de personas con PeP por género en la ventana de los últimos 12 meses.", "Se usa el agregado de PeP de la jurisdicción seleccionada."],
+  "pep_genero_edad": ["Distribución de las personas que recibieron PeP por género y edad", "Distribución por grupos de edad y género de las personas con PeP en la ventana de los últimos 12 meses.", "La vista por edad muestra los cuatro grupos de género que admite el gráfico."],
+  "tarv_interanual": ["Variación interanual de las series anuales de TARV", "Cambio porcentual de cada una de las cuatro series de la solapa respecto del año calendario anterior.", "Se compara el mismo indicador entre años consecutivos. La vista puede mostrar el territorio y el país en paralelo."],
+  "pep_personas": ["Personas con PeP por año", "Personas distintas con al menos un evento de PeP registrado en cada año.", "La fuente combina dispensas ARV de PeP y registros compatibles de estado con dispensa no ARV o sin entrega, según los criterios del SVIH."],
+  "pep_episodios": ["Episodios de PeP por año", "Episodios de PeP registrados por año. Para cada persona, se cuenta un episodio en su primer mes registrado y otro si transcurre más de un mes entre registros.", "La fuente combina dispensas ARV de PeP y registros compatibles de estado con dispensa no ARV o sin entrega, según los criterios del SVIH."],
+  "pep_mensual": ["Personas con PeP por mes", "Personas distintas con al menos un evento de PeP registrado en cada mes.", "La fuente combina dispensas ARV de PeP y registros compatibles de estado con dispensa no ARV o sin entrega, según los criterios del SVIH."],
+  "N_TARV_vigente": ["Personas en TARV con medicación vigente", "Personas en TARV al corte menos las personas en TARV cuya última medicación ya se agotó.", "Queda sin dato cuando falta alguno de los recuentos."],
+  "N_VIH_seguimiento": ["Personas con VIH con alguna prestación por año", "Personas con VIH con al menos una prestación registrada en servicios de salud durante cada año de la serie.", "El universo incluye registros de VIH y de profilaxis por transmisión vertical, según la regla de la serie anual."],
+  "Porc_en_TARV_regional": ["Personas en TARV por región de atención (%)", "Personas en TARV en la región sanitaria divididas por el total de personas en TARV en la provincia de Buenos Aires, por 100.", "Si falta el total provincial o es cero, queda sin dato."],
+  "mapa_tarv": ["Distribución de TARV por institución dispensadora", "Puntos de instituciones dispensadoras de TARV y recuentos asociados al corte.", "Se muestran instituciones con ubicación disponible y recuento positivo. La localización corresponde a la institución."]
+});
+
+window.SVIH_ALIAS_INDICADORES = Object.freeze({
+  "PreP": "N_prep",
+  "Casos_VIH_2025": "Casos_2024",
+  "Proporcion_diagnosticos_2025": "Porc_casos",
+  "Tasa_VIH_2025": "Tasa_2024",
+  "Dx_tardio_2024_2025": "Dx_tardio_2023_2024",
+  "Enf_avanzada_2024_2025": "Enf_avanz_2023_2024",
+  "Mortalidad_sida_2024": "Mortalidad_2023",
+  "Sifilis_2025": "Sifilis_2024",
+  "dispensa_TARV_2026": "Dispensa_TARV",
+  "Anio_1er_TARV_2026": "Anio_1er_TARV",
+  "N_VIH_seguimiento_2026": "N_VIH_seguimiento",
+  "Prop_genero_tarv": "perfil_genero"
+});
+
+const variantesPrEPSVIH = {
+  provincial: [
+    "Personas en PrEP como porcentaje del total provincial",
+    "Personas con PrEP vigente en la institución seleccionada, divididas por el total con PrEP vigente en su provincia, por 100.",
+    "En la fila provincial, el numerador y el denominador son el total de la misma provincia. La construcción provincial reemplaza por cero los porcentajes faltantes al unir el agregado."
+  ],
+  regional: [
+    "Personas en PrEP como porcentaje del total de la provincia de Buenos Aires",
+    "Personas con PrEP vigente en la región o institución de retiro, divididas por el total con PrEP vigente en la provincia de Buenos Aires, por 100.",
+    "Si el total provincial falta o es cero, el porcentaje queda sin dato."
+  ]
+};
+
+function claveFichaSVIH(id) {
+  const genero = ["Mediana_edad_tarv", "Prop_genero_tarv"].find(campo => id.startsWith(campo + "_"));
+  const campo = genero || id;
+  return Object.hasOwn(window.SVIH_ALIAS_INDICADORES, campo) ? window.SVIH_ALIAS_INDICADORES[campo] : campo;
+}
+
+window.fichaIndicadorSVIH = (id, ambito) => {
+  const clave = claveFichaSVIH(id);
+  if (clave === "Porc_prep" && Object.hasOwn(variantesPrEPSVIH, ambito)) return variantesPrEPSVIH[ambito];
+  if (Object.hasOwn(window.SVIH_CATALOGO_INDICADORES, clave)) return window.SVIH_CATALOGO_INDICADORES[clave];
+};
+
+window.listadoDefinicionesSVIH = (ambito, solapas) => {
+  const agrupadas = new Map();
+  for (const [solapa, indicadores] of solapas) {
+    for (const indicador of indicadores) {
+      const clave = claveFichaSVIH(indicador);
+      if (!agrupadas.has(clave)) agrupadas.set(clave, new Set());
+      agrupadas.get(clave).add(solapa);
+    }
+  }
+  return Array.from(agrupadas, ([id, paginas]) => {
+    const ficha = window.fichaIndicadorSVIH(id, ambito);
+    if (!ficha) throw new Error("Falta la definición del indicador SVIH: " + id);
+    const [indicador, descripcion, observaciones = ""] = ficha;
+    return {
+      "PÁGINA DEL TABLERO": [...paginas].join(" · "),
+      "INDICADOR": indicador,
+      "DESCRIPCIÓN": descripcion,
+      "OBSERVACIONES": observaciones
+    };
+  });
+};

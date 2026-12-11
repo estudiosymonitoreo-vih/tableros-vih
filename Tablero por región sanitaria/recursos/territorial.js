@@ -1,7 +1,7 @@
 // Autor: Ariel Adaszko
 'use strict';
 (()=>{
-  const datos=JSON.parse(document.getElementById('datos-tablero').textContent),t=datos.tablas,u=window.SVIH_UI,{el,sv,panel,tabla,barras,medidor,flujo,tortaCohorte,serieMixta,nota,f,selectorIndicador,configurarSelectorMultiple,resumenPorGenero}=u,$=id=>document.getElementById(id),regional=datos.ambito==='regional',general=t.general;
+  const datos=JSON.parse(document.getElementById('datos-tablero').textContent),t=datos.tablas,u=window.SVIH_UI,{el,sv,panel,tabla,tablaDefiniciones,barras,medidor,flujo,tortaCohorte,serieMixta,nota,f,selectorIndicador,configurarSelectorMultiple,resumenPorGenero}=u,$=id=>document.getElementById(id),regional=datos.ambito==='regional',general=t.general;
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(),uniq=a=>[...new Set(a)],numeric=Number.isFinite;
   const esTotal=v=>/^total\b|^pais$|^provincia (de )?buenos aires$/.test(norm(v));
   const scope=()=>$('provincia').value,inst=()=>$('institucion').value,esPBA=v=>norm(v)==='provincia de buenos aires';
@@ -170,7 +170,7 @@
 
     const perdida=window.porcentajePerdidaSeguimientoSVIH(r);
     mostrarReferencia(tarjeta(resumen,'Pérdida de seguimiento último año',perdida,true,'tt-perdida'),ref.fila?window.porcentajePerdidaSeguimientoSVIH(ref.fila):null,ref.etiqueta);
-    medidor(panel(g,'Esquemas basados en DTG','tt-dtg'),r.Prop_DTG_tto,r.N_DTG_tto,ref.fila?.Prop_DTG_tto,ref.etiqueta);medidor(panel(g,'Biterapia (DTG/3TC o DTG/DRV800)','tt-biterapia'),r.Prop_biterapia,r.Biterapia,ref.fila?.Prop_biterapia,ref.etiqueta);tabla(panel(g,'Principales esquemas de personas en TARV','tt-esquemas'),filas('esquemas'),[['drogas','Esquema'],['cantidad','N'],['cantidad_p','%',1,true]]);const instit=panel(g,'Personas en TARV por institución','tt-instituciones');const numero=el('p','total-instituciones',`Instituciones que dispensan TARV: ${f(r.N_instituciones_disp_TARV)}`);instit.parentElement.prepend(numero);institucionesTabla(instit,'N_TARV');const meses=['1 mes','2 meses','3 meses o más'];
+    medidor(panel(g,'Esquemas basados en DTG','tt-dtg'),r.Prop_DTG_tto,r.N_DTG_tto,ref.fila?.Prop_DTG_tto,ref.etiqueta);medidor(panel(g,'Biterapia (DTG/3TC, DRV800/3TC o DTG/DRV800)','tt-biterapia'),r.Prop_biterapia,r.Biterapia,ref.fila?.Prop_biterapia,ref.etiqueta);tabla(panel(g,'Principales esquemas de personas en TARV','tt-esquemas'),filas('esquemas'),[['drogas','Esquema'],['cantidad','N'],['cantidad_p','%',1,true]]);const instit=panel(g,'Personas en TARV por institución','tt-instituciones');const numero=el('p','total-instituciones',`Instituciones que dispensan TARV: ${f(r.N_instituciones_disp_TARV)}`);instit.parentElement.prepend(numero);institucionesTabla(instit,'N_TARV');const meses=['1 mes','2 meses','3 meses o más'];
     const camposMeses=['Prop_TARV_1_mes','Prop_TARV_2_mes','Prop_TARV_3_mas'];
     const referencias=ref.fila?new Map(meses.map((mes,i)=>[mes,ref.fila[camposMeses[i]]])):null;
     const mesesPanel=u.anotarRecuentosPNG(panel(g,'Meses de medicación · última entrega','tt-meses'),r.N_TARV);
@@ -213,7 +213,7 @@
     function dibujar(){summary.textContent=(porRegion?'Regiones':'Instituciones')+` (${elegidos.length}) ▾`;graph.replaceChildren();const pct=window.esPorcentajeIndicadorSVIH(indicador,campos[indicador])||(porRegion&&indicador==='Variación_TARV'),rows=candidatos.filter(r=>elegidos.includes(r[clave]));
       const porGenero=window.esIndicadorGeneroSVIH(indicador);
       ordenHost.hidden=porGenero;
-      window.mostrarDefinicionIndicadorSVIH(definicion,indicador,t.definiciones);
+      window.mostrarDefinicionIndicadorSVIH(definicion,indicador,datos.ambito);
       // Ordenar solo las filas visibles conserva totales, filtros y resúmenes.
       if(indicador==='Prop_perdida_seguimiento'){
         for(let i=0;i<rows.length;i++)rows[i]={...rows[i],Prop_perdida_seguimiento:valorComparable(rows[i],indicador)};
@@ -248,6 +248,26 @@
     configurarSelectorMultiple(details);
     const todo=el('label'),check=el('input');check.type='checkbox';check.checked=elegidos.length===valores.length;check.indeterminate=!!elegidos.length&&!check.checked;todo.append(check,document.createTextNode('Todos'));opts.append(todo);check.onchange=()=>{elegidos=check.checked?valores.slice():[];opts.querySelectorAll('[data-opcion]').forEach(x=>x.checked=check.checked);guardar();dibujar()};for(const v of valores){const l=el('label'),c=el('input');c.type='checkbox';c.dataset.opcion=v;c.checked=elegidos.includes(v);l.append(c,document.createTextNode(v));opts.append(l);c.onchange=()=>{elegidos=[...opts.querySelectorAll('[data-opcion]:checked')].map(x=>x.dataset.opcion);check.checked=elegidos.length===valores.length;check.indeterminate=!!elegidos.length&&!check.checked;guardar();dibujar()}}function guardar(){if(porRegion)seleccionRegiones=elegidos;else seleccionComparador=elegidos;}dibujar();}
   let indicadorMapaRegional='N_TARV',ordenMapaRegional='valor';
+  function definicionesTerritoriales(){
+    const porSolapa = {
+      general: ["N_TARV", "N_TARV_hace_1_anio", "Variación_TARV", "N_TARV_criterio_OMS", "N_instituciones_disp_TARV",
+        "Dispensa_TARV", "Anio_1er_TARV", "N_VIH_seguimiento", "Prop_indetectables", "Prop_con_info_cv",
+        "perdidos_90_179", "perdidos_180_mas", "Prop_notificados", "Prop_caso_confirmado", "Personas_en_TARV",
+        "mapa_tarv", "residencia"],
+      tratamiento: ["N_TARV", "Porc_caducados", "N_instituciones_disp_TARV", "Prop_perdida_seguimiento", "N_DTG_tto", "Prop_DTG_tto", "Biterapia",
+        "Prop_biterapia", "esquemas", "tarv_institucion", "meses_dispensa", "farmacos", "flujo", "cohorte"],
+      laboratorio: ["Prop_indetectables", "Prop_con_info_cv", "distribucion_cd4", "Prop_con_info_cd4", "estudios_cv", "estudios_cd4"],
+      prevencion: ["N_prep", "Porc_prep", "prep_institucion", "pep_episodios", "pep_personas", "pep_institucion"],
+      comparador: indicadoresComparables(general.filter(r => scopes.includes(r.Provincia_atencion)))
+    };
+    if (regional) {
+      const indicadores = indicadoresComparables(totalesRegionales());
+      porSolapa.regiones = indicadores;
+      porSolapa.mapa = [...indicadores, "Porc_en_TARV_regional"];
+    }
+    return window.listadoDefinicionesSVIH(datos.ambito, paginas.map(([id, titulo]) => [titulo, porSolapa[id] || []]));
+  }
+
   function mapaRegional(host){
     const totales=totalesRegionales(),etiquetas={...campos,Porc_en_TARV:'% de personas en TARV por región de atención'};
     const ids=indicadoresComparables(totales).flatMap(id=>{
@@ -276,10 +296,6 @@
     const definicion=el('section','definicion-indicador definicion-indicador-en-recuadro');
     definicion.setAttribute('aria-label','Definición del indicador seleccionado');definicion.tabIndex=0;
     pagina.append(selector,vista,definicion);host.append(pagina);
-    const definiciones=[{
-      INDICADOR:'% de personas en TARV por provincia de atención',
-      'DESCRIPCIÓN':'Personas en TARV atendidas en la región como porcentaje del total provincial al corte.'
-    },...t.definiciones];
     let mapaDibujado=null;
     function dibujar(){
       const id=indicadorMapaRegional,etiqueta=etiquetas[id];
@@ -298,7 +314,7 @@
         const mostrarProvincial=id!=='Porc_en_TARV'&&id!=='Porc_prep';
         window.crearMapaRegionesSVIH(mapaHost,filas,{formato,provincial:valorProvincial,provincialInsuficiente:window.coberturaInsuficienteSVIH(provincia,id),mostrarProvincial,
           tituloExportacion:etiqueta+' · Regiones sanitarias de Buenos Aires · '+datos.fecha});
-        window.mostrarDefinicionIndicadorSVIH(definicion,id,definiciones);
+        window.mostrarDefinicionIndicadorSVIH(definicion,id === "Porc_en_TARV" ? "Porc_en_TARV_regional" : id, datos.ambito);
         mapaDibujado=id;
       }
       filas.sort((a,b)=>{
@@ -332,11 +348,12 @@
   }
   function mostrar(){
     const informes=activa==='definiciones';
+    $('titulo-vista').parentElement.querySelector('.buscar-definiciones')?.remove();
     botonInforme.hidden=!informes;
     actualizarInforme();
     if(!regional)$('acceso-regiones-sanitarias').hidden=informes||!esPBA(scope());
-    document.querySelector('main').dataset.vista=activa;document.querySelector('main').dataset.ambito=datos.ambito;const vista=$('vista-territorial');vista.replaceChildren();$('filtro-institucion').hidden=['comparador','regiones','mapa','definiciones'].includes(activa);document.querySelector('.filtros-territoriales').hidden=['regiones','mapa'].includes(activa);$('titulo-vista').textContent=({general:'Personas en TARV',tratamiento:'Características del TARV',laboratorio:'Carga viral y CD4',prevencion:'Personas en PrEP',comparador:'Comparador de indicadores por institución',regiones:'Comparador de indicadores por región sanitaria',mapa:'Mapa de regiones sanitarias',definiciones:'Definición de indicadores'})[activa];nav.querySelectorAll('a').forEach(a=>{a.classList.toggle('activo',a.dataset.pagina===activa);if(a.dataset.pagina===activa)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});distribuirEspacio();if(activa==='general'){const titulo=$('titulo-vista');titulo.append(el('small','subtitulo-tarv',' en el subsector público de salud'));resumenGeneral(vista);}if(activa==='tratamiento')tratamiento(vista);if(activa==='laboratorio')laboratorio(vista);if(activa==='prevencion')prevencion(vista);if(activa==='comparador'||activa==='regiones')comparador(vista,activa==='regiones');if(activa==='mapa')mapaRegional(vista);if(activa==='definiciones'){const host=el('div','tabla-definiciones');vista.append(host);tabla(host,t.definiciones,[['INDICADOR','INDICADOR'],['DESCRIPCIÓN','DESCRIPCIÓN'],['OBSERVACIONES','OBSERVACIONES']]);nota(vista,'SVIH: Sistema de gestión de insumos de VIH. TARV: Tratamiento antirretroviral. SNVS: Sistema Nacional de Vigilancia de la Salud.');}ajustarTitulos();}
+    document.querySelector('main').dataset.vista=activa;document.querySelector('main').dataset.ambito=datos.ambito;const vista=$('vista-territorial');vista.replaceChildren();$('filtro-institucion').hidden=['comparador','regiones','mapa','definiciones'].includes(activa);document.querySelector('.filtros-territoriales').hidden=['regiones','mapa'].includes(activa);$('titulo-vista').textContent=({general:'Personas en TARV',tratamiento:'Características del TARV',laboratorio:'Carga viral y CD4',prevencion:'Personas en PrEP',comparador:'Comparador de indicadores por institución',regiones:'Comparador de indicadores por región sanitaria',mapa:'Mapa de regiones sanitarias',definiciones:'Definición de indicadores'})[activa];nav.querySelectorAll('a').forEach(a=>{a.classList.toggle('activo',a.dataset.pagina===activa);if(a.dataset.pagina===activa)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});distribuirEspacio();if(activa==='general'){const titulo=$('titulo-vista');titulo.append(el('small','subtitulo-tarv',' en el subsector público de salud'));resumenGeneral(vista);}if(activa==='tratamiento')tratamiento(vista);if(activa==='laboratorio')laboratorio(vista);if(activa==='prevencion')prevencion(vista);if(activa==='comparador'||activa==='regiones')comparador(vista,activa==='regiones');if(activa==='mapa')mapaRegional(vista);if(activa==='definiciones'){tablaDefiniciones(vista, $('titulo-vista'), definicionesTerritoriales());nota(vista,'SVIH: Sistema de gestión de insumos de VIH. TARV: Tratamiento antirretroviral. SNVS: Sistema Nacional de Vigilancia de la Salud.');}ajustarTitulos();}
   $('provincia').onchange=()=>{cargarInstituciones();seleccionComparador=null;mostrar()};
   selectorInstitucion.onchange=()=>{mostrarInstitucionElegida();mostrar()};
-  function ruta(){activa=paginas.some(([id])=>id===location.hash.slice(1))?location.hash.slice(1):'general';cargarInstituciones();mostrar()}window.addEventListener('hashchange',ruta);window.addEventListener('resize',mostrar);ruta();
+  function ruta(){activa=paginas.some(([id])=>id===location.hash.slice(1))?location.hash.slice(1):'general';cargarInstituciones();mostrar()}window.addEventListener('hashchange',ruta);window.addEventListener('resize',()=>{if(activa==='definiciones')distribuirEspacio();else mostrar()});ruta();
 })();

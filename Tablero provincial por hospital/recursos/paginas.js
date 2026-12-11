@@ -114,14 +114,21 @@
     ?a.slice().sort((x,y)=>Number(sonOtrosEsquemas(x))-Number(sonOtrosEsquemas(y)))
     :a;
   const leyenda=(host,labels,paleta=colores)=>{const l=el("div","leyenda");labels.forEach((s,i)=>{const x=el("span",null,s),c=el("i");c.style.background=paleta[i%paleta.length];x.prepend(c);l.append(x)});host.append(l);};
-  function tabla(host,datos,cols,limite=6) {
+  function tabla(host,datos,cols,limite=6,buscador=null) {
     if(!datos.length)return vacio(host);
     const estado={q:"",col:host.classList.contains("tabla-definiciones")?null:cols[1]?.[0]||cols[0][0],desc:true};
-    const entrada=el("input","buscar");entrada.type="search";entrada.placeholder="Buscar…";entrada.setAttribute("aria-label","Buscar en tabla");
-    host.classList.add('tabla-con-controles');const toggle=el('button','abrir-busqueda','⌕');toggle.type='button';toggle.setAttribute('aria-label','Mostrar búsqueda en tabla');toggle.onclick=()=>{host.classList.toggle('tabla-buscando');if(host.classList.contains('tabla-buscando'))entrada.focus()};
-    const vista=el("div","tabla-scroll"),pie=el("div","paginacion");host.append(toggle,entrada,vista,pie);
+    const entrada = buscador || el("input", "buscar");
+    const normalizar = buscador
+      ? texto => String(texto ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase().trim()
+      : texto => String(texto ?? "").toLocaleLowerCase();
+    if (!buscador) {
+      entrada.type="search";entrada.placeholder="Buscar…";entrada.setAttribute("aria-label","Buscar en tabla");
+      host.classList.add('tabla-con-controles');const toggle=el('button','abrir-busqueda','⌕');toggle.type='button';toggle.setAttribute('aria-label','Mostrar búsqueda en tabla');toggle.onclick=()=>{host.classList.toggle('tabla-buscando');if(host.classList.contains('tabla-buscando'))entrada.focus()};
+      host.append(toggle, entrada);
+    }
+    const vista=el("div","tabla-scroll"),pie=el("div","paginacion");host.append(vista,pie);
     function pintar(){
-      let a=datos.filter(r=>cols.some(([k])=>String(r[k]??"").toLocaleLowerCase().includes(estado.q)));
+      let a=datos.filter(r=>cols.some(([k])=>normalizar(r[k]).includes(estado.q)));
       if(estado.col)a=a.slice().sort((x,y)=>{const v=x[estado.col],w=y[estado.col];return (numeric(v)&&numeric(w)?v-w:String(v??"").localeCompare(String(w??""),"es"))*(estado.desc?-1:1)});
       a=ordenarOtrosEsquemas(a,cols);
       vista.tabIndex=0;vista.setAttribute("aria-label","Lista desplazable; usar rueda o flechas");
@@ -130,7 +137,18 @@
       const body=el("tbody");a.forEach(r=>{const row=el("tr");cols.forEach(([k,,dec=0,pct=false])=>{row.append(el("td",null,numeric(r[k])?f(r[k],dec)+(pct?"%":""):String(r[k]??"—")))});body.append(row)});table.append(body);vista.replaceChildren(table);
       pie.replaceChildren(el("span",null,`${a.length} registros`));
     }
-    entrada.oninput=()=>{estado.q=entrada.value.toLocaleLowerCase();vista.scrollTop=0;pintar()};pintar();
+    entrada.oninput=()=>{estado.q=normalizar(entrada.value);vista.scrollTop=0;pintar()};pintar();
+  }
+  function tablaDefiniciones(host, titulo, fichas) {
+    const entrada = el("input", "buscar-definiciones");
+    entrada.type = "search";
+    entrada.placeholder = "Buscar indicador…";
+    entrada.setAttribute("aria-label", "Buscar indicador");
+    titulo.after(entrada);
+    const lista = el("div", "tabla-definiciones");
+    host.append(lista);
+    const columnas = ["PÁGINA DEL TABLERO", "INDICADOR", "DESCRIPCIÓN", "OBSERVACIONES"];
+    tabla(lista, fichas, columnas.map(columna => [columna, columna]), 50, entrada);
   }
   function barras(host,datos,x,y,serie=null,{horizontal=false,pct=false,linea=false,log=false,conBarras=false,formato=null,etiquetasHorizontales=false,ordenSeries=null,referencias=null,etiquetaReferencia="nacional",paleta=null,brecha=null,lineasPais=[],tituloVista=null}={}) {
     const a=datos.filter(r=>(numeric(r[y])||r.insuficiente||r.sinPersonas||r.sinBrecha)&&r[x]!==null&&r[x]!==undefined);
@@ -383,6 +401,7 @@
         if(!normalizar(etiquetas[id]).includes(consulta))continue;
         const opcion=el("button",null,etiquetas[id]);
         opcion.type="button";
+        opcion.dataset.indicador=id;
         opcion.setAttribute("aria-pressed",String(id===seleccionado));
         opcion.onclick=()=>{
           seleccionado=id;
@@ -452,7 +471,7 @@
     }
     host.hidden=!host.childElementCount;
   }
-  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal,anotarRecuentosPNG};
+  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,tablaDefiniciones,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal,anotarRecuentosPNG};
   if(d.ambito&&d.ambito!=="nacional"){window.addEventListener("resize",dimensionar);return;}
   const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const home=el("div","pagina pagina-principal");home.id="vista-general";
@@ -461,24 +480,6 @@
   const notas=el("div","notas-principal");notas.append(el("p",null,"(*) Los indicadores epidemiológicos corresponden a información suministrada por todos los subsistemas de salud al SNVS. TARV y PrEP corresponden al subsector público."),el("p",null,"(**) Si la fecha de actualización es previa al 30/6 del año, se toma el último mes procesado."));main.querySelector("footer").append(notas);
   const otras=el("div","pagina");otras.id="vista-pagina";home.after(otras);
   const paginas=[["general","Principales indicadores"],["perfil","Perfil personas en TARV"],["tratamiento","Tratamiento"],["evolucion","Evolución TARV"],["laboratorio","Laboratorio"],["prep","PrEP"],["pep","PeP"],["comparativo","Mapeo de datos"],["historico","Evolución y comparación"],["definiciones","Informe y definiciones"]];
-  function definicionesPorSolapa(filas){
-    const campo="PÁGINA DEL TABLERO";
-    const nombresHistoricos=new Map([
-      ["Tablero general TARV","Principales indicadores"],
-      ["Perfil de las personas en TARV","Perfil"],
-      ["Características del TARV","Tratamiento"],
-      ["Evolución personas en TARV","Evolución TARV"],
-      ["Laboratorio TARV","Laboratorio"],
-      ["Tablero PreP","PrEP"],
-      ["Tablero PrEP","PrEP"],
-      ["Tablero PeP","PeP"],
-      ["Comparativo","Mapeo de datos"]
-    ]);
-    const orden=new Map(paginas.map(([,nombre],indice)=>[nombre,indice]));
-    const posicion=fila=>orden.get(fila[campo])??orden.size;
-    return filas.map(fila=>({...fila,[campo]:nombresHistoricos.get(fila[campo])??fila[campo]}))
-      .sort((a,b)=>posicion(a)-posicion(b));
-  }
   let historicoBrecha=false,comparativoBrecha=false;
   let activa="general",histIndicador=null,histPeriodos=null,histJurisdicciones=null,histOrden='alfabetico',indicadorComparativo="N_TARV",comparativoOrden='valor';
   const controlesComparacion=el("div","filtros-demograficos");
@@ -862,7 +863,7 @@
     agregarReferencia(superior.children[1].querySelector('.numero-indicador'),pais?.Porc_caducados);
     superior.children[1].append(el('small','nota-carga','Puede estar afectado por demoras de carga'));
     [['Esquemas basados en DTG','Prop_DTG_tto','N_DTG_tto','dtg'],['Biterapia','Prop_biterapia','Biterapia','biterapia'],['Primera línea de primera elección','Porc_recomendado','N_recomendado','recomendado']].forEach(([n,p,v,cl])=>medidor(panel(g,n,cl),a[p],a[v],pais?.[p]));
-    g.querySelector('.biterapia>.rotulo').append(el('small','subtitulo-esquema','DTG/3TC o DTG/DRV800'));
+    g.querySelector('.biterapia>.rotulo').append(el('small','subtitulo-esquema','DTG/3TC, DRV800/3TC o DTG/DRV800'));
     tablaEditorial(panel(g,'Principales esquemas','esquemas'),filas('esquemas'),[['drogas','Esquema'],['cantidad','Personas'],['cantidad_p','%',1,true]],5);
     tablaEditorial(panel(g,'Personas en TARV por institución','instituciones'),participacion(d.mapa.filter(r=>r.Provincia_atencion===provincia()),'cantidad'),[['nombre_institucion','Institución'],['cantidad','Personas'],['participacion','%',1,true]],5);
     const meses=['1 mes','2 meses','3 meses o más'];
@@ -1163,7 +1164,7 @@
     return {filasBrecha,brecha};
   }
 
-  function historico(host){
+  function filasHistoricas(){
     const indicadorPerdida="Prop_perdida_seguimiento";
     const tieneCorte=typeof d.corte==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d.corte);
     const filasCorte=tieneCorte?d.general.map(r=>({
@@ -1186,11 +1187,19 @@
     const claveCorte=(r,id)=>JSON.stringify([r.Provincia_atencion,r.Periodo,id]);
     const coberturas=new Map(fuentes.filter(r=>["Prop_con_info_cv","Prop_con_info_cd4"].includes(r.Indicador)).map(r=>[claveCorte(r,r.Indicador),r.Valor]));
     for(const r of d.general)coberturas.set(claveCorte({...r,Periodo:d.corte},"Prop_con_info_cv"),r.Prop_con_info_cv);
-    const rows=fuentes.filter(r=>!desconocida(r.Provincia_atencion)&&!epidemiologicos.has(r.Indicador)).map(r=>{
+    return fuentes.filter(r=>!desconocida(r.Provincia_atencion)&&!epidemiologicos.has(r.Indicador)).map(r=>{
       const campo=window.campoCoberturaSVIH(r.Indicador);
       return campo&&window.coberturaInsuficienteSVIH({[campo]:coberturas.get(claveCorte(r,campo))},r.Indicador)
         ?{...r,Valor:null,insuficiente:true}:r;
-    }),controles=el("div","controles-historicos con-orden");host.append(controles);const etiquetas=window.SVIH_ETIQUETAS_INDICADORES;const inds=uniq(rows.map(r=>r.Indicador)).filter(k=>Object.hasOwn(etiquetas,k)),periodos=uniq(rows.map(r=>r.Periodo)).sort().reverse();
+    });
+  }
+  const indicadoresHistoricos = rows => uniq(rows.map(r => r.Indicador))
+    .filter(id => Object.hasOwn(window.SVIH_ETIQUETAS_INDICADORES, id));
+  function historico(host){
+    const rows=filasHistoricas(),controles=el("div","controles-historicos con-orden");
+    host.append(controles);
+    const etiquetas=window.SVIH_ETIQUETAS_INDICADORES,inds=indicadoresHistoricos(rows),
+      periodos=uniq(rows.map(r=>r.Periodo)).sort().reverse();
     if(!inds.length){vacio(host);return;}if(!inds.includes(histIndicador))histIndicador=inds.includes("N_TARV")?"N_TARV":inds[0];if(!histPeriodos)histPeriodos=periodos.slice(0,1);
     const jurisdicciones=uniq(rows.map(r=>r.Provincia_atencion)).sort(compararJurisdicciones);
     if(histJurisdicciones===null)histJurisdicciones=jurisdicciones.includes("País")?["País"]:jurisdicciones.slice(0,1);else histJurisdicciones=histJurisdicciones.filter(v=>jurisdicciones.includes(v));
@@ -1213,7 +1222,7 @@
     const vistaBrecha=opcionesBrecha(valor=>{historicoBrecha=valor;dibujar();});
     controlesComparacion.append(vistaBrecha.label);
     const dibujar=()=>{
-      window.mostrarDefinicionIndicadorSVIH(definicion,histIndicador,t.definiciones);
+      window.mostrarDefinicionIndicadorSVIH(definicion,histIndicador);
       const usandoTotal=usaTotal(histIndicador);
       const filasFiltradas=usandoTotal?rows:filasDemograficas()
         .map(r=>({...r,sinPersonas:r.Sin_personas===true,
@@ -1313,6 +1322,26 @@
     dibujar();
   }
 
+  const indicadoresMapeo = () => window.SVIH_COMPARATIVO.filter(cfg => !epidemiologicos.has(cfg.id));
+
+  function definicionesNacionales(){
+    const porSolapa = {
+      general: [...window.SVIH_INDICADORES_PRINCIPALES, "Prop_con_info_cv", "mapa_tarv"],
+      perfil: ["N_TARV", "perfil_genero", "residencia", "cruce_residencia", "Mediana_edad_tarv", "perfil_edad_genero"],
+      tratamiento: ["N_TARV", "Porc_caducados", "N_instituciones_disp_TARV", "N_DTG_tto", "Prop_DTG_tto", "Biterapia", "Prop_biterapia",
+        "N_recomendado", "Porc_recomendado", "esquemas", "tarv_institucion", "meses_dispensa", "farmacos", "lineas"],
+      evolucion: ["N_TARV", "N_TARV_vigente", "N_TARV_caducado", "Porc_caducados", "perdidos_90_179", "perdidos_180_mas",
+        "Prop_perdida_seguimiento", "N_VIH_seguimiento", "Dispensa_TARV", "Personas_en_TARV", "Anio_1er_TARV",
+        "tarv_interanual", "flujo", "cohorte"],
+      laboratorio: ["Prop_indetectables", "Prop_con_info_cv", "distribucion_cd4", "Prop_con_info_cd4", "estudios_cv", "estudios_cd4"],
+      prep: ["N_prep", "Porc_prep", "PrEP_inicios", "PrEP_retiros", "prep_institucion", "prep_mensual", "PrEP_genero", "PrEP_genero_edad"],
+      pep: ["pep_episodios", "pep_personas", "pep_institucion", "pep_mensual", "pep_genero", "pep_genero_edad"],
+      comparativo: indicadoresMapeo().map(cfg => cfg.id),
+      historico: indicadoresHistoricos(filasHistoricas())
+    };
+    return window.listadoDefinicionesSVIH("nacional", paginas.map(([id, titulo]) => [titulo, porSolapa[id] || []]));
+  }
+
   function comparativo(host){
     const agregados=new Map((t.tarv_comparacion||[]).map(r=>[normalizarJurisdiccion(etiquetaJurisdiccion(r.Provincia_atencion)),r]));
     const perdidas=new Map(d.general.map(r=>[
@@ -1333,7 +1362,7 @@
     let indicadorMapa=null;
     const vistaBrecha=opcionesBrecha(valor=>{comparativoBrecha=valor;dibujar();});
     controlesComparacion.append(vistaBrecha.label);
-    const configs=window.SVIH_COMPARATIVO.filter(cfg=>!epidemiologicos.has(cfg.id));
+    const configs=indicadoresMapeo();
     const detalle=new Map();
     for(const fila of sinFiltroDemografico()?[]:filasDemograficas()){
       if(fila.Periodo!==d.corte) continue;
@@ -1389,7 +1418,7 @@
       const claveMapa=JSON.stringify([cfg.id,dibujarBrecha]);
       // Alternar el ranking no reconstruye el mapa ni pierde su zoom.
       if(indicadorMapa!==claveMapa){
-        window.mostrarDefinicionIndicadorSVIH(definicion,cfg.id,t.definiciones);
+        window.mostrarDefinicionIndicadorSVIH(definicion,cfg.id);
         const alcance=/jurisdicción|provincia/i.test(cfg.titulo)?", Argentina":" según jurisdicción, Argentina";
         window.crearMapaComparativoSVIH(mapaHost,rows,{formato:formatoGrafico,nacional,nacionalInsuficiente:insuficiente(pais),
           brecha,formatoNacional:formato,seleccion:provincia(),
@@ -1433,8 +1462,8 @@
     if(activa==="perfil")perfil(otras);if(activa==="tratamiento")tratamiento(otras);if(activa==="evolucion")evolucion(otras);if(activa==="laboratorio")laboratorio(otras);if(activa==="prep"||activa==="pep")profilaxis(otras,activa);
     if(activa==="comparativo")comparativo(otras);
     if(activa==="historico")historico(otras);
-    if(activa==="definiciones"){const tablaHost=el("div","tabla-definiciones");otras.append(tablaHost);tabla(tablaHost,definicionesPorSolapa(t.definiciones||[]),[["PÁGINA DEL TABLERO","PÁGINA DEL TABLERO"],["INDICADOR","INDICADOR"],["DESCRIPCIÓN","DESCRIPCIÓN"],["OBSERVACIONES","OBSERVACIONES"]],50);nota(otras,"Abreviaturas:\nDRVIHyT: Dirección de Respuesta al VIH, ITS, Hepatitis Virales y TB.\nSNVS: Sistema Nacional de Vigilancia de la Salud.\nSVIH: Sistema de gestión de insumos de la DRVIHyT.\nTARV: Tratamiento antirretroviral de VIH.");}
+    if(activa==="definiciones"){tablaDefiniciones(otras, otras.querySelector(".titulo-pagina"), definicionesNacionales());nota(otras,"Abreviaturas:\nDRVIHyT: Dirección de Respuesta al VIH, ITS, Hepatitis Virales y TB.\nSNVS: Sistema Nacional de Vigilancia de la Salud.\nSVIH: Sistema de gestión de insumos de la DRVIHyT.\nTARV: Tratamiento antirretroviral de VIH.");}
   }
   function ruta(){const id=location.hash.slice(1);activa=paginas.some(([k])=>k===id)?id:"general";mostrar();}
-  document.addEventListener("territorio-tablero",mostrar);window.addEventListener("hashchange",ruta);window.addEventListener("resize",()=>{dimensionar();mostrar()});ruta();
+  document.addEventListener("territorio-tablero",mostrar);window.addEventListener("hashchange",ruta);window.addEventListener("resize",()=>{dimensionar();if(activa!=="definiciones")mostrar()});ruta();
 })();

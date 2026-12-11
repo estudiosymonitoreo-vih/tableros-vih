@@ -40,6 +40,7 @@
     ["Prop_notificados", "Notificados en el Sistema Nacional de Vigilancia de la Salud", 1, 1, true],
     ["Prop_caso_confirmado", "Correctamente notificados en el Sistema Nacional de Vigilancia de la Salud", 1, 1, true]
   ];
+  window.SVIH_INDICADORES_PRINCIPALES = [...epidemiologia, ...tarjetas, ...detalles].map(([id]) => id);
   function tarjeta(config, fila, provincia) {
     const [campo, titulo, dec = 0, escala = 1, porcentaje = false, serie, estado] = config;
     const cont = document.createElement("article");

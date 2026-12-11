@@ -699,3 +699,42 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
   .diseno-profilaxis :is(.profilaxis-instituciones,.profilaxis-mapa){margin-top:-14px}
   .diseno-profilaxis.es-pep .profilaxis-anual{margin-top:0}
 }
+
+.buscar-definiciones {
+  box-sizing: border-box;
+  width: min(220px, 32%);
+  height: 34px;
+  padding: 5px 10px;
+  border: 1px solid #9dbce0;
+  border-radius: 5px;
+  background: #fff;
+  color: #182840;
+  font-size: 14px;
+}
+@media (min-width: 700px) {
+  .buscar-definiciones {
+    position: absolute;
+    top: -43px;
+    right: 0;
+    z-index: 1;
+  }
+  .territorial .buscar-definiciones {
+    top: var(--top-titulo, 181px);
+    right: 28px;
+  }
+  .titulo-pagina:has(+ .buscar-definiciones),
+  #titulo-vista:has(+ .buscar-definiciones) {
+    right: calc(min(220px, 32%) + 16px);
+    font-size: clamp(21px, 2.5vw, 30px);
+  }
+  #titulo-vista:has(+ .buscar-definiciones) {
+    right: calc(min(220px, 32%) + 44px);
+  }
+}
+@media (max-width: 699px) {
+  .buscar-definiciones {
+    display: block;
+    width: 100%;
+    margin: 0 0 10px;
+  }
+}
