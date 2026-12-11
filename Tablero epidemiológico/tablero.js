@@ -95,7 +95,8 @@ function svg(tag,attrs={},texto){const n=document.createElementNS(NS,tag);for(co
 function tituloSVG(n,txt){n.append(svg('title',{},txt));return n;}
 function valorSeguro(r,campo){return r[campo]==null?null:Number(r[campo]);}
 function conjunto(datos,campo,orden){const opciones=uniq(datos.map(r=>r[campo]).filter(v=>v!=null));return orden?[...orden.filter(v=>opciones.includes(v)),...opciones.filter(v=>!orden.includes(v)).sort()]:opciones.sort((a,b)=>typeof a==='number'?a-b:String(a).localeCompare(String(b),'es'));}
-function filtro(host,datos,campo,etiqueta,clave,inicial,multiple=false,orden,resumenMultiple){
+const normalizarBusqueda=texto=>texto.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+function filtro(host,datos,campo,etiqueta,clave,inicial,multiple=false,orden,resumenMultiple,buscable=false){
  const opciones=conjunto(datos,campo,orden).filter(v=>campo!=='geografia'||!/^desconocid[oa]s?$|^SD$|^sin dato/i.test(String(v).trim())), estado=estados[pagina];
  if(!(clave in estado))estado[clave]=multiple?[].concat(inicial??opciones[0]):(inicial??opciones[0]);
  let actual=multiple?estado[clave].filter(v=>opciones.includes(v)):estado[clave];
@@ -103,14 +104,16 @@ function filtro(host,datos,campo,etiqueta,clave,inicial,multiple=false,orden,res
  if(!multiple&&!opciones.includes(actual))actual=opciones[0];
  estado[clave]=actual;
  const etiquetaN=nodo('div',null,'control');etiquetaN.append(nodo('span',etiqueta));
- if(!multiple){const s=nodo('select');s.setAttribute('aria-label',etiqueta);s.dataset.clave=clave;
+ if(!multiple&&!buscable){const s=nodo('select');s.setAttribute('aria-label',etiqueta);s.dataset.clave=clave;
  opciones.forEach(v=>{const o=nodo('option',campo==='indicador'&&String(v).startsWith('Tasa')?'Tasas por 100.000':String(v));o.value=String(v);o.selected=v===actual;s.append(o);});
  s.onchange=()=>{estado[clave]=opciones.find(v=>String(v)===s.value);render();};etiquetaN.append(s);
- }else{const d=nodo('details'),res=nodo('summary',actual.length===1?String(actual[0]):resumenMultiple??`${actual.length} selecciones`);d.dataset.clave=clave;d.append(res);
+ }else{const d=nodo('details'),res=nodo('summary',!multiple?String(actual):actual.length===1?String(actual[0]):resumenMultiple??`${actual.length} selecciones`);d.dataset.clave=clave;d.append(res);
  const lista=nodo('div',null,'opciones'),busca=nodo('input');busca.type='search';busca.placeholder='Buscar';busca.setAttribute('aria-label',`Buscar ${etiqueta.toLowerCase()}`);const grupo=nodo('div',null,'lista-opciones');
- opciones.forEach(v=>{const l=nodo('label'),i=nodo('input');i.type='checkbox';i.checked=actual.includes(v);i.value=String(v);l.append(i,nodo('span',String(v)));
- i.onchange=()=>{const nuevos=i.checked?[...estado[clave],v]:estado[clave].filter(x=>x!==v);if(!nuevos.length){i.checked=true;return;}estado[clave]=nuevos;render();const abierto=document.querySelector(`details[data-clave="${clave}"]`);abierto.open=true;const foco=[...abierto.querySelectorAll('input[type=checkbox]')].find(n=>n.value===String(v));if(foco)foco.focus();};grupo.append(l);});
- busca.oninput=()=>{for(const l of grupo.children)l.hidden=!l.textContent.toLocaleLowerCase('es').includes(busca.value.toLocaleLowerCase('es'));};lista.append(busca,grupo);d.append(lista);etiquetaN.append(d);
+ opciones.forEach(v=>{const l=nodo('label'),i=nodo('input');i.type=multiple?'checkbox':'radio';i.name=clave;i.checked=multiple?actual.includes(v):actual===v;i.value=String(v);l.append(i,nodo('span',String(v)));
+ i.onchange=()=>{
+  if(!multiple){estado[clave]=v;render();document.querySelector(`details[data-clave="${clave}"] summary`).focus();return;}
+  const nuevos=i.checked?[...estado[clave],v]:estado[clave].filter(x=>x!==v);if(!nuevos.length){i.checked=true;return;}estado[clave]=nuevos;render();const abierto=document.querySelector(`details[data-clave="${clave}"]`);abierto.open=true;const foco=[...abierto.querySelectorAll('input[type=checkbox]')].find(n=>n.value===String(v));if(foco)foco.focus();};grupo.append(l);});
+ busca.oninput=()=>{for(const l of grupo.children)l.hidden=!normalizarBusqueda(l.textContent).includes(normalizarBusqueda(busca.value.trim()));};lista.append(busca,grupo);d.append(lista);etiquetaN.append(d);
  }
  const trazos={indicador:'M4 19V11h4v8m2 0V5h4v14m2 0V8h4v11',geografia:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5zm6-2v16m6-14v16',region:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2V5zm6-2v16m6-14v16',genero:'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 2a3 3 0 1 0 0-6M2 21v-3a6 6 0 0 1 12 0v3m3-7a5 5 0 0 1 5 5v2',edad:'M12 3v18M5 7h14M5 12h14M5 17h14',anio:'M4 5h16v16H4zM4 10h16M8 2v6M16 2v6'};
  etiquetaN.dataset.tipo=campo;const caja=nodo('div',null,'selector-visual'),icono=svg('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true,class:'selector-icono'});icono.append(svg('path',{d:trazos[campo]||trazos.indicador}));caja.append(etiquetaN.lastElementChild,icono);etiquetaN.append(caja);
@@ -134,7 +137,7 @@ const encabezadosDetalle={
  casos_tardio:'Casos de diagnóstico tardío',casos_avanzada:'Casos de enfermedad avanzada',
  insuficiente:'Datos insuficientes',n:'N'
 };
-function detalle(host,filas,{valorPorcentual=false,mostrarMuestra=true,nombreCsv}={}){
+function detalle(host,filas,{valorPorcentual=false,mostrarMuestra=true,nombreCsv,decimalesPorcentaje=1}={}){
  if(mostrarMuestra)muestra(host,filas);
  const scroll=nodo('div',null,'tabla-scroll'),table=nodo('table');
  const campos=filas.length?Object.keys(filas[0]):[],head=nodo('thead'),hr=nodo('tr');
@@ -155,7 +158,7 @@ function detalle(host,filas,{valorPorcentual=false,mostrarMuestra=true,nombreCsv
   campos.forEach(c=>{
    const valor=r[c];
    const texto=typeof valor==='number'&&Number.isFinite(valor)
-    ?(porcentaje(c,r)?exacto(valor,1)+'%':esAnio(c)||c==='categoria'?String(valor):fmt(valor,3))
+    ?(porcentaje(c,r)?exacto(valor,decimalesPorcentaje)+'%':esAnio(c)||c==='categoria'?String(valor):fmt(valor,3))
     :typeof valor==='boolean'?valor?'Sí':'No':valor??'Sin datos';
    tr.append(nodo('td',texto,numericas.has(c)?'celda-numerica':null));
   });
@@ -1225,6 +1228,37 @@ function seccionCoinfeccion(host){
   filas(Object.keys(sifilis.regiones),g=>[anio,g,edad]),porSexo,medidas);
  host.append(nodo('p','Se considera coinfección cuando una persona recibe los diagnósticos de VIH y sífilis en el mismo año calendario. La proporción se calcula sobre el total de diagnósticos de VIH. La comparación regional abarca todo el país.','nota nota-coinfeccion'));
 }
+function confirmadosTransmisionVertical(fila){
+ return fila?.confirmados??(fila?.expuestos>0&&fila.pct_sobre_expuestos===0?0:null);
+}
+function mapaTransmisionVertical(host){
+ const opciones=[
+  {indicador:'N° de expuestos perinatales',campo:'expuestos'},
+  {indicador:'% de casos cerrados',campo:'pct_cerrados'},
+  {indicador:'N° de casos confirmados',campo:'confirmados'},
+  {indicador:'% de confirmados sobre casos cerrados',campo:'pct_sobre_cerrados'},
+  {indicador:'% de confirmados sobre todos los expuestos',campo:'pct_sobre_expuestos'}
+ ];
+ const p=panel(host,'Transmisión vertical del VIH por jurisdicción');
+ p.classList.add('vertical-mapa');
+ const filtros=controles(layout(p,'banda-filtros'));
+ const anio=filtro(filtros,vertical.casos,'anio','Año del mapa','anio',2024);
+ const indicador=filtro(filtros,opciones,'indicador','Indicador del mapa','indicador',opciones[0].indicador,
+  false,opciones.map(r=>r.indicador),undefined,true);
+ const {campo}=opciones.find(r=>r.indicador===indicador);
+ const porcentual=campo.startsWith('pct_');
+ const casosPorProvincia=new Map(vertical.casos.filter(r=>r.anio===anio).map(r=>[r.geografia,r]));
+ const filas=D.mapa.provincias.features.map(({id})=>{
+  const geografia=nombreMapa(id),fila=casosPorProvincia.get(geografia);
+  const valor=campo==='confirmados'?confirmadosTransmisionVertical(fila):fila?.[campo]??null;
+  return {anio,geografia,indicador,valor};
+ });
+ mapa(p,filas,'valor',porcentual?'%':'','#237bd1','Argentina',{
+  soloMapa:true,decimales:porcentual?2:0,tituloImagen:tituloMapaExportado(indicador,anio)
+ });
+ detalle(p,filas,{mostrarMuestra:false,valorPorcentual:porcentual,decimalesPorcentaje:2,
+  nombreCsv:`vih-transmision-vertical-mapa-${campo}-${anio}.csv`});
+}
 function seccionTransmisionVertical(host){
  const contenido=layout(host,'transmision-vertical');
  const banda=controles(layout(contenido,'banda-filtros'));
@@ -1309,6 +1343,7 @@ function seccionTransmisionVertical(host){
   anio:r.anio,geografia,ventana:ventanas[r.ventana],estado:etiquetasEstado[r.estado],
   casos:r.casos,expuestos:r.total,porcentaje:r.porcentaje
  })),{mostrarMuestra:false,nombreCsv:'vih-transmision-vertical-laboratorio.csv'});
+ mapaTransmisionVertical(indicadores);
 }
 function seccionResumen(host){
  const aniosResumen=[2020,2021,2022,2023,2024,2025],todas='Todas las edades',ambos='Ambos sexos';
@@ -1328,10 +1363,7 @@ function seccionResumen(host){
  const campoITS=mapa=>(a,g)=>['GBA','Centro'].includes(g)?null:mapa.get(clave(a,g))?.positividad;
  const aniosVertical=[2023,2024];
  const casosVertical=indice(vertical?.casos,r=>aniosVertical.includes(r.anio));
- const confirmadosVertical=(a,g)=>{
-  const fila=casosVertical.get(clave(a,g));
-  return fila?.confirmados??(fila?.expuestos>0&&fila.pct_sobre_expuestos===0?0:null);
- };
+ const confirmadosVertical=(a,g)=>confirmadosTransmisionVertical(casosVertical.get(clave(a,g)));
  const indicadoresVertical=casosVertical.size?[
   ['Casos confirmados de transmisión vertical',confirmadosVertical,'','#a495f1',0],
   ['% de transmisión vertical sobre casos cerrados',campo(casosVertical,'pct_sobre_cerrados'),'%','#efa0cc',2],
@@ -1623,7 +1655,7 @@ function agregarDescargasGraficos(host){
  host.append(estado);
  for(const acciones of host.querySelectorAll('.acciones-datos')){
   const panel=acciones.closest('.panel');
-  if(!panel)continue;
+  if(!panel||panel.classList.contains('vertical-mapa'))continue;
   const titulo=panel.dataset.tituloExportacion||[
    panel.querySelector('h3')?.textContent||panel.dataset.tituloDatos,
    panel.dataset.contextoExportacion
