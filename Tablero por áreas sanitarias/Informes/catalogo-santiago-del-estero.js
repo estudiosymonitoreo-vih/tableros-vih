@@ -1,0 +1,1 @@
+window.svihInformesAreas = {"corte":"2026-11-30","areas_md5":"7a8bfddc39cf0cc6d66d40e273890002","nacional_md5":"60525239ca0b620811ff671a6b2535e7","esperados":"Zona 12","jurisdicciones":{"santiago del estero":{"Zona 12":"2026-11-30/santiago-del-estero/informe-santiago-del-estero-area-5-2026-11-30.pdf"}},"pdf_md5":{"Zona 12":"10f5d0c1374441950a5c06dba780e3b7"}};

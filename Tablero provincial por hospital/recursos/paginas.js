@@ -15,6 +15,21 @@
   const provincia=()=>$("provincia").value;
   const filas=id=>(t[id]||[]).filter(r=>r.Provincia_atencion===provincia());
   const botonInforme=$("descargar-informe-provincial");
+  function actualizarAccesoAreas(boton, jurisdiccion, ocultar = false) {
+    if (!boton) return;
+    const clave = String(jurisdiccion).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .trim().toLowerCase().replace(/, argentina$/, "").replace(/^provincia (de )?/, "");
+    const alias = ["ciudad de buenos aires", "ciudad autonoma de buenos aires"].includes(clave) ? "caba" : clave;
+    const jurisdicciones = ["buenos aires", "caba", "catamarca", "chaco", "chubut", "cordoba",
+      "corrientes", "entre rios", "formosa", "jujuy", "la pampa", "la rioja", "mendoza", "misiones",
+      "neuquen", "rio negro", "salta", "san juan", "san luis", "santa cruz", "santa fe",
+      "santiago del estero", "tierra del fuego", "tucuman"];
+    boton.hidden = ocultar || !jurisdicciones.includes(alias);
+    if (!boton.hidden) {
+      const pagina = alias === "buenos aires" ? "index" : alias.replaceAll(" ", "-");
+      boton.href = "../Tablero%20por%20%C3%A1reas%20sanitarias/" + pagina + ".html";
+    }
+  }
   function conectarInformeLocal(boton, jurisdiccion, corte, carpeta, carpetaRegional = null) {
     const ambitoRegional=v=>carpetaRegional!==null && /^Región Sanitaria [IVX]+$/.test(v);
     function rutaInformeLocal(){
@@ -471,7 +486,8 @@
     }
     host.hidden=!host.childElementCount;
   }
-  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,tablaDefiniciones,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal,anotarRecuentosPNG};
+  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,tablaDefiniciones,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal,actualizarAccesoAreas,anotarRecuentosPNG};
+  actualizarAccesoAreas($("acceso-regiones-sanitarias"), $("provincia")?.value);
   if(d.ambito&&d.ambito!=="nacional"){window.addEventListener("resize",dimensionar);return;}
   const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
   const home=el("div","pagina pagina-principal");home.id="vista-general";

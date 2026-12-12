@@ -1,0 +1,1 @@
+window.svihInformesAreas = {"corte":"2026-11-30","areas_md5":"7a8bfddc39cf0cc6d66d40e273890002","nacional_md5":"60525239ca0b620811ff671a6b2535e7","esperados":"Zona 1","jurisdicciones":{"la rioja":{"Zona 1":"2026-11-30/la-rioja/informe-la-rioja-area-1-2026-11-30.pdf"}},"pdf_md5":{"Zona 1":"2751714e298faae30eacd97222f3e112"}};

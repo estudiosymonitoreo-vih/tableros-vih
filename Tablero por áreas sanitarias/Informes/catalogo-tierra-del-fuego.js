@@ -1,0 +1,1 @@
+window.svihInformesAreas = {"corte":"2026-11-30","areas_md5":"7a8bfddc39cf0cc6d66d40e273890002","nacional_md5":"60525239ca0b620811ff671a6b2535e7","esperados":"Zona única","jurisdicciones":{"tierra del fuego":{"Zona única":"2026-11-30/tierra-del-fuego/informe-tierra-del-fuego-area-1-2026-11-30.pdf"}},"pdf_md5":{"Zona única":"5c4460edaf96e284e2ba8087450c9e08"}};
