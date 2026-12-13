@@ -23,7 +23,8 @@
     const jurisdicciones = ["buenos aires", "caba", "catamarca", "chaco", "chubut", "cordoba",
       "corrientes", "entre rios", "formosa", "jujuy", "la pampa", "la rioja", "mendoza", "misiones",
       "neuquen", "rio negro", "salta", "san juan", "san luis", "santa cruz", "santa fe",
-      "santiago del estero", "tierra del fuego", "tucuman"];
+      "santiago del estero", "tierra del fuego", "tucuman", "hospitales nacionales",
+      "servicios penitenciarios", "desconocido"];
     boton.hidden = ocultar || !jurisdicciones.includes(alias);
     if (!boton.hidden) {
       const pagina = alias === "buenos aires" ? "index" : alias.replaceAll(" ", "-");

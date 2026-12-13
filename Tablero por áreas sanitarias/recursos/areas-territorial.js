@@ -5,7 +5,7 @@
   const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim(),uniq=a=>[...new Set(a)],numeric=Number.isFinite;
   const esTotal=v=>/^total\b|^pais$|^provincia (de )?buenos aires$/.test(norm(v));
   const scope=()=>$('provincia').value,inst=()=>$('institucion').value,esPBA=v=>v===datos.totalArea;
-  const filas=(id,soloScope=false)=>(t[id]||[]).filter(r=>r.Provincia_atencion===scope()&&(soloScope||r.Institucion===inst()));
+  const filas=(id,soloScope=false)=>(t[id]||[]).filter(r=>(r.Provincia_atencion===scope()||(scope()===datos.totalArea&&['general','anual','esquemas','flujo','cv','cd4','localidades'].includes(id)&&r.Institucion&&!esTotal(r.Institucion)))&&(soloScope||r.Institucion===inst()));
   const actual=()=>filas('general')[0]||{},total=()=>filas('general',true).find(r=>esTotal(r.Institucion))||{};
   function referenciaTerritorial(){
     if(!esTotal(inst()))return {fila:total(),etiqueta:regional?'regional':'provincial'};
@@ -22,13 +22,13 @@
       ?window.valoresGeneroSVIH(r,k).some(v=>numeric(v.valor)):numeric(r[k])));
   const valorComparable=(fila,id)=>id==='Prop_perdida_seguimiento'
     ?window.porcentajePerdidaSeguimientoSVIH(fila):fila[id];
-  const paginas=[['general','Principales indicadores'],['tratamiento','Tratamiento'],['laboratorio','Laboratorio'],['prevencion','PrEP y PeP'],['comparador',regional?'Comparador- por institución':'Comparación'],...(regional?[['regiones','Comparador por región sanitaria'],['mapa','Mapa']]:[]),['definiciones','Informes y definiciones']];
+  const paginas=[['general','Principales indicadores'],['tratamiento','Tratamiento'],['laboratorio','Laboratorio'],['prevencion','PrEP y PeP'],['comparador',regional?'Comparador- por institución':'Comparación'],...(regional&&Object.keys(datos.codigosArea).length?[['regiones','Comparador por región sanitaria'],['mapa','Mapa']]:[]),['definiciones','Informes y definiciones']];
   const iconos={general:['#2765ca','M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z'],tratamiento:['#078d90','M4 12 12 4a5.66 5.66 0 0 1 8 8l-8 8a5.66 5.66 0 0 1-8-8ZM8 8l8 8'],laboratorio:['#b44b97','M9 2h6M10 2v8L3 21h18l-7-11V2M7 15h10'],prevencion:['#198869','M12 2 3 6v6c0 6 9 10 9 10s9-4 9-10V6ZM7 12l3 3 7-7'],comparador:['#b77b0e','M2 3v18h20M6 17V9h3v8ZM12 17V5h3v12ZM18 17v-6h3v6Z'],regiones:['#3976ac','M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17'],definiciones:['#7163aa','M2 3h7l3 3 3-3h7v17h-7l-3 2-3-2H2ZM12 6v16M5 8h4M5 12h4M15 8h4M15 12h4']};
   iconos.mapa=['#3976ac','M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3ZM9 2v17M15 5v17'];
   const nav=document.querySelector('nav');for(const[id,nombre]of paginas){const a=el('a'),[color,d]=iconos[id],icono=sv('svg',{viewBox:'0 0 24 24',class:'nav-icon',fill:'none',stroke:color,'stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});icono.style.background=color+'18';icono.append(sv('path',{d}));a.href='#'+id;a.dataset.pagina=id;a.append(icono,el('span',null,nombre));nav.append(a)}
   const ordenar=(a,b)=>a.localeCompare(b,'es',{numeric:true}),roman=v=>{const z=norm(v).match(/(?:sanitaria|region)\s+([ivx]+)$/);if(!z)return 99;const x=z[1].split('').map(c=>({i:1,v:5,x:10})[c]);return x.reduce((s,v,i)=>s+(v<(x[i+1]||0)?-v:v),0)};
   const compararTerritorios=(a,b)=>regional&&roman(a)<99&&roman(b)<99?roman(a)-roman(b):u.compararJurisdicciones(a,b);
-  const scopes=uniq(general.map(r=>r.Provincia_atencion)).filter(v=>v&&norm(v)!=='desconocido').sort((a,b)=>Number(b===datos.totalArea)-Number(a===datos.totalArea)||compararTerritorios(a,b));
+  const scopes=uniq(general.map(r=>r.Provincia_atencion)).filter(v=>v&&(v===datos.totalArea||norm(v)!=='desconocido')).sort((a,b)=>Number(b===datos.totalArea)-Number(a===datos.totalArea)||compararTerritorios(a,b));
   for(const v of scopes){const o=el('option',null,v);o.value=v;$('provincia').append(o)}
   $('provincia').value=regional?datos.totalArea:scopes.find(v=>v==='Ciudad de Buenos Aires')||scopes.find(v=>v!=='País')||scopes[0];
   const botonInforme=$('descargar-informe-territorial');
@@ -388,7 +388,7 @@
   function mostrar(){
     const informes=activa==='definiciones';
     $('titulo-vista').parentElement.querySelector('.buscar-definiciones')?.remove();
-    botonInforme.hidden=!informes; const partes=['Tablero por áreas sanitarias',datos.jurisdiccion]; if(scope()!==datos.totalArea)partes.push(scope()); document.title=partes.join(' · '); $('titulo-areas').textContent=document.title;
+    botonInforme.hidden=!informes; const partes=['Tablero por área sanitaria y hospital',datos.jurisdiccion]; if(scope()!==datos.totalArea)partes.push(scope()); document.title=partes.join(' · '); $('titulo-areas').textContent=document.title;
     actualizarInforme();
     if(!regional)u.actualizarAccesoAreas($('acceso-regiones-sanitarias'),scope(),informes);
     document.querySelector('main').dataset.vista=activa;document.querySelector('main').dataset.ambito=datos.ambito;const vista=$('vista-territorial');vista.replaceChildren();$('filtro-institucion').hidden=['comparador','regiones','mapa','definiciones'].includes(activa);$('filtro-territorio').hidden=['regiones','mapa'].includes(activa);$('titulo-vista').textContent=({general:'Personas en TARV',tratamiento:'Características del TARV',laboratorio:'Carga viral y CD4',prevencion:'Personas en PrEP',comparador:'Comparador de indicadores por institución',regiones:'Comparador de indicadores por región sanitaria',mapa:'Mapa de regiones sanitarias',definiciones:'Definición de indicadores'})[activa];nav.querySelectorAll('a').forEach(a=>{a.classList.toggle('activo',a.dataset.pagina===activa);if(a.dataset.pagina===activa)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});distribuirEspacio();if(activa==='general'){const titulo=$('titulo-vista');titulo.append(el('small','subtitulo-tarv',' en el subsector público de salud'));resumenGeneral(vista);}if(activa==='tratamiento')tratamiento(vista);if(activa==='laboratorio')laboratorio(vista);if(activa==='prevencion')prevencion(vista);if(activa==='comparador'||activa==='regiones')comparador(vista,activa==='regiones');if(activa==='mapa')mapaRegional(vista);if(activa==='definiciones'){tablaDefiniciones(vista, $('titulo-vista'), definicionesTerritoriales());nota(vista,'SVIH: Sistema de gestión de insumos de VIH. TARV: Tratamiento antirretroviral. SNVS: Sistema Nacional de Vigilancia de la Salud.');}ajustarTitulos();}
