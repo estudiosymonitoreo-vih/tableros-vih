@@ -30,6 +30,10 @@ nav a:hover{background:#344969}.nav-icon{display:none}
 .titulo-pagina:before,.titulo-pagina:after,#titulo-vista:before,#titulo-vista:after{display:none}
 footer{left:28px;right:28px;bottom:12px;display:flex;align-items:center;border-top:1px solid var(--regla);padding-top:8px;font-size:11px;min-height:24px}
 footer>p:first-of-type{display:block}
+footer .abrir-manual-tableros{order:4;margin-inline-start:auto;flex:none;display:inline-flex;align-items:center;padding:4px 9px;border:1px solid #8ba4c3;border-radius:4px;background:#344b70;color:#fff;text-decoration:none;white-space:nowrap}
+main[data-vista="general"] footer .abrir-manual-tableros,main[data-vista="definiciones"] footer .abrir-manual-tableros{margin-inline-start:8px}
+footer .abrir-manual-tableros:hover{background:#45648e}
+footer .abrir-manual-tableros:focus-visible{outline:2px solid #ffd675;outline-offset:2px}
 .version-tablero{margin-left:auto;order:2;flex:none;font-size:10px;font-weight:400;color:#d3dfed;white-space:nowrap}
 .aviso#demo,.aviso-demo{top:auto;bottom:42px;right:28px;left:auto;max-width:900px;font-size:9px;line-height:1.2;background:var(--fondo-tablero);color:#fce5ac}
 .aviso#faltantes{top:174px;right:28px;max-width:600px;font-size:10px;z-index:30}
