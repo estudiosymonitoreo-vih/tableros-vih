@@ -98,7 +98,8 @@ tr:nth-child(even) td{background:#ffffff09}.tabla-definiciones td{vertical-align
 .tratamiento-superior .rotulo{font-size:12px;line-height:1.3}.tratamiento-superior .numero-indicador{font-size:29px}
 .diseno-tratamiento>.dtg,.diseno-tratamiento>.biterapia,.diseno-tratamiento>.recomendado{margin:0}
 .dtg .rotulo,.biterapia .rotulo,.recomendado .rotulo{height:42px;min-height:42px;font-size:13px}
-.dtg .numero-indicador,.biterapia .numero-indicador,.recomendado .numero-indicador{font-size:31px;text-align:left;padding:0}
+.dtg .numero-indicador,.biterapia .numero-indicador,.recomendado .numero-indicador{font-size:26px;text-align:left;padding:0}
+.medidor-lineal{font-size:31px}
 .instituciones>.total-instituciones{font-size:16px;text-align:left;line-height:1.3;margin:0 0 8px}
 .notas-tratamiento{bottom:-24px;font-size:9px;width:auto;left:0;right:300px}
 .diseno-evolucion{height:478px;grid-template-rows:60px 205px 193px;gap:10px 20px}
@@ -130,7 +131,7 @@ main[data-ambito=provincial] #filtro-institucion select{width:100%}
 .supresion-linea b,.supresion-linea b.completa{background:transparent;padding:0;color:var(--acento);font-size:19px}.supresion-linea small{font-size:10px}.ic-viral{font-size:11px}
 .perdida-linea strong{color:var(--acento)}
 .territorial-tratamiento{height:456px;grid-template-columns:230px 300px 300px minmax(0,1fr);grid-template-rows:58px 170px 200px;gap:14px 20px}
-.tt-resumen .rotulo{font-size:12px!important}.tt-dtg .numero-indicador,.tt-biterapia .numero-indicador{text-align:left;font-size:31px}
+.tt-resumen .rotulo{font-size:12px!important}.tt-dtg .numero-indicador,.tt-biterapia .numero-indicador{text-align:left;font-size:26px}
 .tt-resumen .tt-perdida .numero-indicador{color:#9ed9fa!important;text-align:center}
 @media(max-width:699px){
   .tt-resumen .tt-perdida{display:flex;flex-direction:column-reverse;align-items:center}
@@ -278,8 +279,8 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .nota-carga{position:static;order:2;font-size:10px;max-width:none;line-height:1.25;font-style:italic;margin-top:3px}
   .dtg .rotulo,.biterapia .rotulo,.recomendado .rotulo{font-size:17px;font-weight:700;min-height:43px;height:43px;padding:0 0 6px;border-top:0;display:block;line-height:1.15}
   .subtitulo-esquema{display:block;font-size:12px;font-weight:400;margin-top:4px}
-  .dtg .numero-indicador,.biterapia .numero-indicador,.recomendado .numero-indicador{font-size:40px;letter-spacing:-1px;line-height:1.1;font-weight:750;padding:0}
-  .medidor-lineal{max-height:69px;min-height:0;flex:none}.dtg .interior,.biterapia .interior,.recomendado .interior{padding:0;overflow:visible}
+  .dtg .numero-indicador,.biterapia .numero-indicador,.recomendado .numero-indicador{letter-spacing:-1px;line-height:1.1;font-weight:750;padding:0}
+  .medidor-lineal{font-size:40px;max-height:83px;min-height:0;flex:none}.dtg .interior,.biterapia .interior,.recomendado .interior{padding:0;overflow:visible}
   .esquemas,.instituciones{border-left:1px solid #829dbb;padding-left:18px}
   .esquemas>.rotulo{border-top:0;padding-top:0}.instituciones>.rotulo{font-size:16px;white-space:nowrap}
   .esquemas .ver-completo,.instituciones .ver-completo{font-size:11px;padding:6px 0 0}
@@ -357,7 +358,7 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .tt-resumen .territorial-tarjeta{display:flex;flex-direction:column;align-items:flex-start}.tt-resumen .rotulo{order:1;min-height:0;height:auto!important;border:0;font-size:12px!important;padding:0}
   .tt-resumen .interior{order:0;flex:none}.tt-resumen .numero-indicador{font-size:36px;line-height:1.15;color:white!important;padding:0}
   .tt-dtg{grid-column:1/2;grid-row:2}.tt-biterapia{grid-column:2/4;grid-row:2;padding-left:14px}
-  .tt-dtg .numero-indicador,.tt-biterapia .numero-indicador{font-size:40px;font-weight:750;line-height:1.1}
+  .tt-dtg .numero-indicador,.tt-biterapia .numero-indicador{font-weight:750;line-height:1.1}
   .tt-biterapia .medidor-lineal{max-width:330px;align-self:flex-start}
   .tt-esquemas{grid-column:4;grid-row:1/3;border-left:1px solid #829dbb;padding-left:18px}
   .tt-instituciones{grid-column:4;grid-row:3;border-left:1px solid #829dbb;padding-left:18px}.tt-instituciones .total-instituciones{font-size:13px;margin:0 0 3px}
@@ -424,8 +425,7 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .tt-flujo{grid-column:3;grid-row:2/4;border-left:1px solid #829dbb;padding-left:18px}
   .tt-meses{grid-column:1;grid-row:3}.tt-drogas{grid-column:2;grid-row:3}
   .territorial .tt-dtg>.rotulo,.territorial .tt-biterapia>.rotulo{font-size:14px;min-height:41px}
-  .tt-dtg .numero-indicador,.tt-biterapia .numero-indicador{font-size:36px}
-  .tt-dtg .medidor-lineal,.tt-biterapia .medidor-lineal{width:100%;align-self:flex-start}
+  .tt-dtg .medidor-lineal,.tt-biterapia .medidor-lineal{font-size:36px;width:100%;align-self:flex-start}
   .territorial .tt-flujo>.rotulo{font-size:15px;height:auto;min-height:44px}
   .territorial-laboratorio{grid-template-rows:88px minmax(0,1fr);gap:16px 36px}
   .tl-viral{gap:20px;padding-bottom:4px}

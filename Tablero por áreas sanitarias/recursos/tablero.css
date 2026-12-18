@@ -305,10 +305,8 @@ main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;paddin
 .evolucion-anual .evolucion-contenido .leyenda{padding:2px 0;margin:0;min-height:0}
 .evolucion-anual .evolucion-absoluta .leyenda{min-height:60px}
 .evolucion-anual .evolucion-contenido:not(.evolucion-absoluta) .leyenda{flex-direction:row;gap:10px}
-.evolucion-anual .evolucion-interanual-svg{display:block;width:100%;height:auto;flex:none}
-.evolucion-anual:has(.evolucion-pie-interanual){position:relative}
-.evolucion-anual:has(.evolucion-pie-interanual)>.descarga-grafico-svih{position:absolute;right:0;bottom:0}
-.evolucion-pie-interanual{margin-top:auto;padding-right:48px}
+.evolucion-anual .evolucion-interanual-svg{display:block;width:100%;height:auto;min-height:0;flex:0 1 auto}
+.evolucion-pie-interanual{margin-top:auto}
 .evolucion-rotulo{paint-order:stroke;stroke:var(--fondo-tablero);stroke-width:3px}
 .evolucion-valor{font-size:10px;font-weight:650;paint-order:stroke;stroke:var(--fondo-tablero);stroke-width:2px}
 .evolucion-anual .evolucion-contenido .nota{margin:1px 0}
@@ -325,3 +323,16 @@ main[data-vista] .barra-nacional .filtros-demograficos select{width:210px;paddin
   .evolucion-encabezado .evolucion-resumen .mini{min-height:0}
   .evolucion-anual .evolucion-absoluta{min-height:330px}
 }
+
+/* Período visible del gráfico. Reservar espacio para ambos extremos incluso en un solo año. */
+.pie-periodo{align-items:center;gap:8px}
+.rango-anios{display:flex;align-items:center;gap:8px;margin-right:auto;width:min(360px,calc(100% - 56px));min-width:0;font:600 11px/1.2 Arial,sans-serif;color:#f5f7fc}
+.pista-anios{position:relative;flex:1;height:18px;min-width:36px}
+.pista-anios::before,.pista-anios::after{content:"";position:absolute;top:8px;left:6px;right:6px;height:3px;border-radius:2px;background:#53647e}
+.pista-anios::after{left:calc(6px + (100% - 26px)*var(--desde));right:calc(6px + (100% - 26px)*var(--hasta));background:#9ed9fa}
+.marca-anio{position:absolute;top:6px;width:1px;height:7px;background:#b3d7f2}
+.pista-anios input[type=range]{position:absolute;z-index:1;top:0;left:0;width:calc(100% - 14px);height:18px;margin:0;padding:0;border:0;appearance:none;background:transparent;pointer-events:none}
+.pista-anios input+input[type=range]{left:14px}
+.pista-anios input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:12px;height:12px;background:#9ed9fa;border:1px solid white;border-radius:50%;pointer-events:auto;cursor:ew-resize}
+.pista-anios input::-moz-range-thumb{box-sizing:border-box;width:12px;height:12px;background:#9ed9fa;border:1px solid white;border-radius:50%;pointer-events:auto;cursor:ew-resize}
+.pista-anios input:focus-visible{outline:1px solid #f1ac60;outline-offset:1px}

@@ -281,15 +281,20 @@ window.crearMapaSVIH = (() => {
 
   function agregarDescargasGraficos() {
     for(const [grafico,pie] of piesGraficos){
-      if(!grafico.isConnected){pie.remove();piesGraficos.delete(grafico);}
+      if(!grafico.isConnected){
+        if(pie.classList.contains("pie-periodo"))pie.querySelector("button")?.remove();
+        else pie.remove();
+        piesGraficos.delete(grafico);
+      }
     }
     for(const original of principal.querySelectorAll(selectorGraficos)){
       if(graficosRegistrados.has(original))continue;
       const panel=original.closest(".grafico-panel,.comparativo-barras,.tarjeta");
       if(!panel||original.matches(".dtg .medidor-lineal,.biterapia .medidor-lineal,.recomendado .medidor-lineal"))continue;
       graficosRegistrados.add(original);
-      const pie=document.createElement("div"), boton=document.createElement("button");
-      pie.className="descarga-grafico-svih";
+      const pie=panel.querySelector(":scope > .pie-periodo")||document.createElement("div");
+      const boton=document.createElement("button");
+      pie.classList.add("descarga-grafico-svih");
       boton.type="button";
       boton.textContent="↓ PNG";
       boton.title="Descargar gráfico en alta resolución";
@@ -329,6 +334,7 @@ window.crearMapaSVIH = (() => {
       };
       pie.append(boton);
       piesGraficos.set(original,pie);
+      if(pie.isConnected)continue;
       if(panel.matches(".grafico-panel"))panel.append(pie);
       else original.after(pie);
     }

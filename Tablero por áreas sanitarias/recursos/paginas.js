@@ -350,13 +350,78 @@
     [0,25,50,75,100].forEach(v=>{const y=T+ih-v/100*ih;s.append(sv("line",{x1:L,y1:y,x2:W-5,y2:y,stroke:"#ffffff40"}));s.append(sv("text",{x:L-3,y:y+4,fill:"white","font-size":10,"text-anchor":"end"},v+"%"));});
     gs.forEach((g,i)=>{let base=0;es.forEach((e,j)=>{const r=datos.find(r=>r[genero]===g&&r[edad]===e);if(!r)return;const x=L+i*iw/gs.length+3,w=iw/gs.length-6,rect=sv("rect",{x,y:T+ih-(base+r[valor])/100*ih,width:w,height:r[valor]/100*ih,fill:colores[j%7]});rect.append(sv("title",{},`${g} · ${e}: ${f(r[valor],1)}%`));s.append(rect);if(r[valor]>8)s.append(sv("text",{x:x+w/2,y:T+ih-(base+r[valor]/2)/100*ih+3,"text-anchor":"middle",fill:"#18284b","font-size":9},f(r[valor],1)+"%"));base+=r[valor];});const text=sv("text",{x:L+(i+.5)*iw/gs.length,y:host.closest('.perfil-edad')?H-13:H-23,"text-anchor":"middle",fill:"white","font-size":10});String(g).replace(" CIS","").split(" ").forEach((v,j)=>text.append(sv("tspan",{x:L+(i+.5)*iw/gs.length,dy:j?11:0},v)));s.append(text);});host.append(s);leyenda(host,es);const lista=host.querySelector(".leyenda");[...lista.children].reverse().forEach(n=>lista.append(n));
   }
-  function medidor(host,v,n,valorPais,etiquetaReferencia="nacional"){if(!numeric(v)){vacio(host);return;}const s=sv("svg",{viewBox:"0 0 240 68",class:"medidor medidor-lineal",role:"img","aria-label":`${f(v,1)}%`});s.append(sv("text",{x:0,y:24,fill:"#9ed9fa","font-size":26,"font-weight":700},f(v,1)+"%"),sv("rect",{x:0,y:36,width:240,height:8,fill:"#536385"}),sv("rect",{x:0,y:36,width:240*Math.max(0,Math.min(100,v))/100,height:8,fill:"#9ed9fa"}),sv("text",{x:0,y:62,fill:"white","font-size":10},"0%"),sv("text",{x:240,y:62,fill:"white","font-size":10,"text-anchor":"end"},"100%"));const referencia=etiquetaReferencia==="nacional"?referenciaPais(valorPais):numeric(valorPais)?f(valorPais,1)+"% "+etiquetaReferencia:null;if(referencia){s.firstElementChild.append(sv("tspan",{class:"referencia-grafico",dx:7},referencia));s.setAttribute("aria-label",f(v,1)+"%, "+referencia);}host.append(el("div","numero-indicador",f(n)),s);}
+  function medidor(host,v,n,valorPais,etiquetaReferencia="nacional"){if(!numeric(v)){vacio(host);return;}const s=sv("svg",{viewBox:"0 0 240 82",class:"medidor medidor-lineal",role:"img","aria-label":`${f(v,1)}%`});s.append(sv("text",{x:0,y:38,fill:"#9ed9fa","font-size":"inherit","font-weight":700},f(v,1)+"%"),sv("rect",{x:0,y:50,width:240,height:8,fill:"#536385"}),sv("rect",{x:0,y:50,width:240*Math.max(0,Math.min(100,v))/100,height:8,fill:"#9ed9fa"}),sv("text",{x:0,y:76,fill:"white","font-size":10},"0%"),sv("text",{x:240,y:76,fill:"white","font-size":10,"text-anchor":"end"},"100%"));const referencia=etiquetaReferencia==="nacional"?referenciaPais(valorPais):numeric(valorPais)?f(valorPais,1)+"% "+etiquetaReferencia:null;if(referencia){s.firstElementChild.append(sv("tspan",{class:"referencia-grafico",dx:7},referencia));s.setAttribute("aria-label",f(v,1)+"%, "+referencia);}host.append(el("div","numero-indicador",f(n)),s);}
   function mapa(host,a,nombre="nombre_institucion",cantidad="cantidad"){
     const indicador=activa==="prep"?"Instituciones que distribuyen PrEP":"Instituciones que dispensaron PeP en los últimos 12 meses";
     window.crearMapaSVIH(host,a,{nombre,cantidad,seleccion:provincia(),zoomCaba:151.2,tratamiento:activa==="prep"?"PrEP":"PeP",
       tituloExportacion:`${indicador} · ${etiquetaJurisdiccion(provincia())} · Corte: ${d.fecha}`});
   }
+  const rangosAnios=new Map();
+  $("restablecer")?.addEventListener("click",()=>rangosAnios.clear(),true);
+
+  // El pie permanece montado al redibujar el SVG para conservar el foco y el arrastre.
+  function conRangoAnios(host,clave,datos,campo,dibujar){
+    const anio=r=>Number(String(r[campo]).slice(0,4));
+    const disponibles=uniq(datos.map(anio).filter(a=>Number.isInteger(a)&&a>=1000)).sort((a,b)=>a-b);
+    if(disponibles.length<2)return dibujar(datos,()=>true);
+    const panel=host.closest(".grafico-panel"),pie=el("div","descarga-grafico-svih pie-periodo");
+    const grupo=el("div","rango-anios"),pista=el("div","pista-anios");
+    grupo.setAttribute("role","group");
+    grupo.setAttribute("aria-label","Años · "+panel.querySelector(".rotulo").textContent);
+    const inicio=el("span"),fin=el("span"),ultimo=disponibles.length-1;
+    grupo.append(el("span",null,"Años"),inicio,pista,fin);
+    pie.append(grupo);
+    panel.append(pie);
+    const previo=rangosAnios.get(clave);
+    const indices=previo?.map(a=>disponibles.indexOf(a));
+    const valores=indices?.every(i=>i>=0)?indices:[0,ultimo];
+    for(let i=1;i<ultimo;i++){
+      const marca=el("span","marca-anio");
+      marca.style.left=`${100*i/ultimo}%`;
+      pista.append(marca);
+    }
+    const controles=["Desde","Hasta"].map((nombre,i)=>{
+      const input=el("input");
+      input.type="range";
+      input.min=0;
+      input.max=ultimo;
+      input.value=valores[i];
+      input.setAttribute("aria-label",nombre);
+      input.oninput=()=>{
+        const valor=i?Math.max(valores[0],input.valueAsNumber):Math.min(valores[1],input.valueAsNumber);
+        input.value=valor;
+        if(valores[i]===valor)return;
+        valores[i]=valor;
+        if(valores[0]===0&&valores[1]===ultimo)rangosAnios.delete(clave);
+        else rangosAnios.set(clave,valores.map(j=>disponibles[j]));
+        actualizar();
+      };
+      pista.append(input);
+      return input;
+    });
+    function actualizar(){
+      const [desde,hasta]=valores.map(i=>disponibles[i]);
+      inicio.textContent=desde;
+      fin.textContent=hasta;
+      controles.forEach((input,i)=>{
+        input.setAttribute("aria-valuetext",disponibles[valores[i]]);
+        pista.style.setProperty(i?"--hasta":"--desde",i?1-valores[i]/ultimo:valores[i]/ultimo);
+      });
+      const visible=a=>a>=desde&&a<=hasta;
+      host.replaceChildren();
+      dibujar(datos.filter(r=>visible(anio(r))),visible);
+    }
+    actualizar();
+  }
+
+  function barrasPorAnio(host,clave,datos,campo,...opciones){
+    conRangoAnios(host,clave,datos,campo,filas=>barras(host,filas,campo,...opciones));
+  }
+
   function serieMixta(host,a,estudios,personas,promedio){
+    conRangoAnios(host,estudios,a,"Año",filas=>dibujarSerieMixta(host,filas,estudios,personas,promedio));
+  }
+  function dibujarSerieMixta(host,a,estudios,personas,promedio){
     if(!a.length)return vacio(host);
     const contadores=a.filter(r=>[personas,estudios].includes(r["Métrica"])).map(r=>({...r,"Métrica":r["Métrica"]===personas?"Personas":"Estudios"}));
     contadores.sort((x,y)=>(x["Métrica"]==="Personas"?0:1)-(y["Métrica"]==="Personas"?0:1)||x["Año"]-y["Año"]);
@@ -487,7 +552,7 @@
     }
     host.hidden=!host.childElementCount;
   }
-  window.SVIH_UI={el,sv,panel,tabla:tablaEditorial,tablaDefiniciones,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal,actualizarAccesoAreas,anotarRecuentosPNG};
+  window.SVIH_UI={barrasPorAnio,el,sv,panel,tabla:tablaEditorial,tablaDefiniciones,barras,medidor,flujo,tortaCohorte,serieMixta,mapa,nota,leyenda,f,dimensionar,compararJurisdicciones,etiquetaJurisdiccion,selectorIndicador,configurarSelectorMultiple,resumenPorGenero,conectarInformeLocal,actualizarAccesoAreas,anotarRecuentosPNG};
   actualizarAccesoAreas($("acceso-regiones-sanitarias"), $("provincia")?.value);
   if(d.ambito&&d.ambito!=="nacional"){window.addEventListener("resize",dimensionar);return;}
   const generalPais=d.general.find(r=>normalizarJurisdiccion(r.Provincia_atencion)==="pais");
@@ -961,18 +1026,19 @@
       boton.onclick=()=>{mostrarVariacionTarv=i===1;dibujarAnual();};
       selector.append(boton);return boton;
     });
+    let visibles=anual,anioVisible=()=>true;
     function dibujarAnual(){
       botones.forEach((boton,i)=>boton.setAttribute("aria-pressed",String(mostrarVariacionTarv===(i===1))));
       contenido.replaceChildren();
       contenido.classList.toggle("evolucion-absoluta",!mostrarVariacionTarv);
       if(!mostrarVariacionTarv){
-        barras(contenido,anual.map(r=>({...r,Tipo_de_metrica:nombres[r.Tipo_de_metrica]})),
+        barras(contenido,visibles.map(r=>({...r,Tipo_de_metrica:nombres[r.Tipo_de_metrica]})),
           "Anio","Valor","Tipo_de_metrica",{linea:true,ordenSeries:tipos.map(tipo=>nombres[tipo]),
             paleta:{barra:i=>tipos[i]==="Anio_1er_TARV"?"#a5d475":colores[i]}});
         return;
       }
       const disponibles=new Set([...anual,...pais].map(r=>Number(r.Anio)));
-      const anios=[...disponibles].filter(anio=>disponibles.has(anio-1)).sort((a,b)=>a-b);
+      const anios=[...disponibles].filter(anio=>anioVisible(anio)&&disponibles.has(anio-1)).sort((a,b)=>a-b);
       if(!anios.length)return vacio(contenido);
       const territorial=etiquetaJurisdiccion(provincia());
       const ancho=Math.max(260,contenido.clientWidth),alturaFila=83,ejeY=tipos.length*alturaFila+12,alto=ejeY+20;
@@ -1044,23 +1110,31 @@
       el("div","numero-indicador",perdida===null?"—":f(perdida,1)+"%"));
     agregarReferencia(resultado.querySelector(".numero-indicador"),generalPais?window.porcentajePerdidaSeguimientoSVIH(generalPais):null);
     grupoPerdida.append(resultado);
-    dibujarAnual();
+    conRangoAnios(contenido,"tarv-anual",anual,"Anio",(filas,visible)=>{
+      visibles=filas;
+      anioVisible=visible;
+      dibujarAnual();
+    });
     flujo(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-flujo"),filas("flujo"));
     tortaCohorte(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-cohorte"),filas("flujo"));
-    const mensual=panel(g,"Personas en TARV al 30 de junio de cada año","evolucion-mensual"),datosMes=filas('mensual_tarv').filter(r=>numeric(r.Valor)).sort((a,b)=>a.Fecha.localeCompare(b.Fecha));barras(mensual,datosMes,"Fecha","Valor",null,{linea:true});
-    const grafMes=mensual.querySelector('svg');
-    if(grafMes&&datosMes.length){
-      const junios=datosMes.filter(r=>r.Fecha.slice(5,7)==='06').slice(-5),fechasJunio=new Set(junios.map(r=>r.Fecha)),ultimoJunio=junios.at(-1)?.Fecha;
-      const puntos=[...grafMes.querySelectorAll('circle')],H=grafMes.viewBox.baseVal.height;
-      datosMes.forEach((r,i)=>{
-        if(!fechasJunio.has(r.Fecha)||!puntos[i])return;
-        const x=puntos[i].getAttribute('cx'),anio=r.Fecha.slice(0,4);
-        grafMes.append(sv('text',{class:'corte-junio-anio','data-fecha':r.Fecha,x,y:H*.52,'text-anchor':'middle',fill:'white','font-size':11},anio),sv('text',{class:'corte-junio-valor','data-fecha':r.Fecha,x,y:H*.52+24,'text-anchor':'middle',fill:r.Fecha===ultimoJunio?'#f6a04d':'white','font-size':22},f(r.Valor)));
-      });
-      grafMes.querySelectorAll('polyline').forEach(p=>p.setAttribute('stroke','#b8d8f6'));
-      puntos.forEach((p,i)=>p.setAttribute('fill',i===puntos.length-1?'#f6a04d':'#b8d8f6'));
-      puntos.at(-1)?.setAttribute('r',4);
-    }
+    const mensual=panel(g,"Personas en TARV al 30 de junio de cada año","evolucion-mensual");
+    const mesesTarv=filas('mensual_tarv').filter(r=>numeric(r.Valor)).sort((a,b)=>a.Fecha.localeCompare(b.Fecha));
+    conRangoAnios(mensual,"tarv-mensual",mesesTarv,"Fecha",datosMes=>{
+      barras(mensual,datosMes,"Fecha","Valor",null,{linea:true});
+      const grafMes=mensual.querySelector('svg');
+      if(grafMes&&datosMes.length){
+        const junios=datosMes.filter(r=>r.Fecha.slice(5,7)==='06').slice(-5),fechasJunio=new Set(junios.map(r=>r.Fecha)),ultimoJunio=junios.at(-1)?.Fecha;
+        const puntos=[...grafMes.querySelectorAll('circle')],H=grafMes.viewBox.baseVal.height;
+        datosMes.forEach((r,i)=>{
+          if(!fechasJunio.has(r.Fecha)||!puntos[i])return;
+          const x=puntos[i].getAttribute('cx'),anio=r.Fecha.slice(0,4);
+          grafMes.append(sv('text',{class:'corte-junio-anio','data-fecha':r.Fecha,x,y:H*.52,'text-anchor':'middle',fill:'white','font-size':11},anio),sv('text',{class:'corte-junio-valor','data-fecha':r.Fecha,x,y:H*.52+24,'text-anchor':'middle',fill:r.Fecha===ultimoJunio?'#f6a04d':'white','font-size':22},f(r.Valor)));
+        });
+        grafMes.querySelectorAll('polyline').forEach(p=>p.setAttribute('stroke','#b8d8f6'));
+        puntos.forEach((p,i)=>p.setAttribute('fill',i===puntos.length-1?'#f6a04d':'#b8d8f6'));
+        puntos.at(-1)?.setAttribute('r',4);
+      }
+    });
   }
   function laboratorio(host){
     const g=el("div","diseno-laboratorio");host.append(g);const resumen=panel(g,"% de personas en TARV con carga viral indetectable (<50)","laboratorio-viral"),actual=general();
@@ -1089,20 +1163,23 @@
     const prep=tipo==="prep",g=el("div","diseno-profilaxis "+(prep?"es-prep":"es-pep"));host.append(g);
     if(prep){const r=filas("prep")[0]||{},c=panel(g,"Personas en PrEP","profilaxis-resumen");const tarjetas=[["N° de personas en PrEP",r.N_prep]];if(provincia()!=="País")tarjetas.push(["% por provincia donde retira",r.Porc_prep,true]);tarjetasTotal(c,tarjetas);}
     const anual=prep?filas("anual_prep").filter(r=>r.etiqueta===(provincia()==="País"?"País":"TOTAL PROVINCIA")).sort((a,b)=>b.anio-a.anio||(a.indicador==="Inicios"?-1:1)).map(r=>({...r,indicador:r.indicador==="Inicios"?"Personas con primer retiro ese año":"Personas con al menos un retiro en el año"})):filas("anual_pep");
-    barras(panel(g,prep?"Evolución personas en PrEP":"PeP por año","profilaxis-anual"),anual,prep?"anio":"Anio",prep?"valor":"Valor",prep?"indicador":"Indicador",{horizontal:prep});
+    barrasPorAnio(panel(g,prep?"Evolución personas en PrEP":"PeP por año","profilaxis-anual"),tipo+"-anual",anual,prep?"anio":"Anio",prep?"valor":"Valor",prep?"indicador":"Indicador",{horizontal:prep});
     const inst=filas("mapa_"+tipo),nombre=prep?"nombre_institucion":"Institucion",cant=prep?"cantidad":"Cantidad";
     tablaEditorial(panel(g,prep?"Personas en PrEP por institución":"Instituciones que dispensaron PeP los últimos 12 meses","profilaxis-instituciones"),participacion(inst,cant),[[nombre,"Institución"],[cant,"N"],["participacion","%",1,true]],6);
     mapa(panel(g,prep?"Localización de instituciones que distribuyen PrEP":"Instituciones que dispensaron PeP los últimos 12 meses","profilaxis-mapa"),inst,nombre,cant);
     const mes=prep?"Fecha":"periodo",valor=prep?"Valor":"valor";
     const serie=filas("mensual_"+tipo).sort((a,b)=>String(a[mes]).localeCompare(String(b[mes])));
-    const ultimo=serie.filter(r=>numeric(r[valor])).at(-1);
     const mensual=panel(g,prep?"Evolución de personas en PrEP por mes y año":"Evolución de las personas en PeP por mes","profilaxis-mensual");
-    if(ultimo)anotarRecuentosPNG(mensual,ultimo[valor],[],`Personas en el último mes (${ultimo[mes]})`);
-    barras(mensual,serie,mes,valor,null,{linea:prep,conBarras:prep});
-    if(!prep&&ultimo){
-      const ultimaBarra=[...mensual.querySelectorAll("rect.barra-dato")].at(-1);
-      if(ultimaBarra)ultimaBarra.dataset.rotuloPng=`N = ${f(ultimo[valor])}`;
-    }
+    conRangoAnios(mensual,tipo+"-mensual",serie,mes,filasMes=>{
+      const ultimo=filasMes.filter(r=>numeric(r[valor])).at(-1);
+      delete mensual.parentElement.dataset.recuentosPng;
+      if(ultimo)anotarRecuentosPNG(mensual,ultimo[valor],[],`Personas en el último mes (${ultimo[mes]})`);
+      barras(mensual,filasMes,mes,valor,null,{linea:prep,conBarras:prep});
+      if(!prep&&ultimo){
+        const ultimaBarra=[...mensual.querySelectorAll("rect.barra-dato")].at(-1);
+        if(ultimaBarra)ultimaBarra.dataset.rotuloPng=`N = ${f(ultimo[valor])}`;
+      }
+    });
     const grupo=prep?"género":"Genero",casos=prep?"casos":"Personas",pct=prep?"porcentaje":"Porcentaje";
     const porGenero=filas("genero_"+tipo);
     dona(anotarRecuentosPNG(panel(g,"Distribución por género","profilaxis-genero"),sumarRecuentos(porGenero.map(r=>r[casos]))),
