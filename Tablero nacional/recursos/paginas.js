@@ -350,7 +350,15 @@
     [0,25,50,75,100].forEach(v=>{const y=T+ih-v/100*ih;s.append(sv("line",{x1:L,y1:y,x2:W-5,y2:y,stroke:"#ffffff40"}));s.append(sv("text",{x:L-3,y:y+4,fill:"white","font-size":10,"text-anchor":"end"},v+"%"));});
     gs.forEach((g,i)=>{let base=0;es.forEach((e,j)=>{const r=datos.find(r=>r[genero]===g&&r[edad]===e);if(!r)return;const x=L+i*iw/gs.length+3,w=iw/gs.length-6,rect=sv("rect",{x,y:T+ih-(base+r[valor])/100*ih,width:w,height:r[valor]/100*ih,fill:colores[j%7]});rect.append(sv("title",{},`${g} · ${e}: ${f(r[valor],1)}%`));s.append(rect);if(r[valor]>8)s.append(sv("text",{x:x+w/2,y:T+ih-(base+r[valor]/2)/100*ih+3,"text-anchor":"middle",fill:"#18284b","font-size":9},f(r[valor],1)+"%"));base+=r[valor];});const text=sv("text",{x:L+(i+.5)*iw/gs.length,y:host.closest('.perfil-edad')?H-13:H-23,"text-anchor":"middle",fill:"white","font-size":10});String(g).replace(" CIS","").split(" ").forEach((v,j)=>text.append(sv("tspan",{x:L+(i+.5)*iw/gs.length,dy:j?11:0},v)));s.append(text);});host.append(s);leyenda(host,es);const lista=host.querySelector(".leyenda");[...lista.children].reverse().forEach(n=>lista.append(n));
   }
-  function medidor(host,v,n,valorPais,etiquetaReferencia="nacional"){if(!numeric(v)){vacio(host);return;}const s=sv("svg",{viewBox:"0 0 240 82",class:"medidor medidor-lineal",role:"img","aria-label":`${f(v,1)}%`});s.append(sv("text",{x:0,y:38,fill:"#9ed9fa","font-size":"inherit","font-weight":700},f(v,1)+"%"),sv("rect",{x:0,y:50,width:240,height:8,fill:"#536385"}),sv("rect",{x:0,y:50,width:240*Math.max(0,Math.min(100,v))/100,height:8,fill:"#9ed9fa"}),sv("text",{x:0,y:76,fill:"white","font-size":10},"0%"),sv("text",{x:240,y:76,fill:"white","font-size":10,"text-anchor":"end"},"100%"));const referencia=etiquetaReferencia==="nacional"?referenciaPais(valorPais):numeric(valorPais)?f(valorPais,1)+"% "+etiquetaReferencia:null;if(referencia){s.firstElementChild.append(sv("tspan",{class:"referencia-grafico",dx:7},referencia));s.setAttribute("aria-label",f(v,1)+"%, "+referencia);}host.append(el("div","numero-indicador",f(n)),s);}
+  function medidor(host,v,n,valorPais,etiquetaReferencia="nacional"){if(!numeric(v)){vacio(host);return;}const s=sv("svg",{viewBox:"0 0 240 82",class:"medidor medidor-lineal",role:"img","aria-label":`${f(v,1)}%`});s.append(sv("text",{x:0,y:38,fill:"#9ed9fa","font-size":"inherit","font-weight":700},f(v,1)+"%"),sv("rect",{x:0,y:50,width:240,height:8,fill:"#536385"}),sv("rect",{x:0,y:50,width:240*Math.max(0,Math.min(100,v))/100,height:8,fill:"#9ed9fa"}),sv("text",{x:0,y:76,fill:"white","font-size":10},"0%"),sv("text",{x:240,y:76,fill:"white","font-size":10,"text-anchor":"end"},"100%"));const referencia=etiquetaReferencia==="nacional"?referenciaPais(valorPais):numeric(valorPais)?f(valorPais,1)+"% "+etiquetaReferencia:null;if(referencia){s.firstElementChild.append(sv("tspan",{class:"referencia-grafico",dx:7},referencia));s.setAttribute("aria-label",f(v,1)+"%, "+referencia);}const numero=el("div","numero-indicador",f(n));
+    host.append(numero,s);
+    // El SVG centra su viewBox si la altura limita el ancho de la barra.
+    new ResizeObserver(([{contentRect:{width,height}}])=>{
+      const vista=s.viewBox.baseVal;
+      const margen=Math.max(0,(width-height*vista.width/vista.height)/2);
+      numero.style.marginLeft=margen+"px";
+    }).observe(s);
+  }
   function mapa(host,a,nombre="nombre_institucion",cantidad="cantidad"){
     const indicador=activa==="prep"?"Instituciones que distribuyen PrEP":"Instituciones que dispensaron PeP en los últimos 12 meses";
     window.crearMapaSVIH(host,a,{nombre,cantidad,seleccion:provincia(),zoomCaba:151.2,tratamiento:activa==="prep"?"PrEP":"PeP",
@@ -363,7 +371,7 @@
   function conRangoAnios(host,clave,datos,campo,dibujar){
     const anio=r=>Number(String(r[campo]).slice(0,4));
     const disponibles=uniq(datos.map(anio).filter(a=>Number.isInteger(a)&&a>=1000)).sort((a,b)=>a-b);
-    if(disponibles.length<2)return dibujar(datos,()=>true);
+    if(disponibles.length<2)return dibujar(datos);
     const panel=host.closest(".grafico-panel"),pie=el("div","descarga-grafico-svih pie-periodo");
     const grupo=el("div","rango-anios"),pista=el("div","pista-anios");
     grupo.setAttribute("role","group");
@@ -374,7 +382,7 @@
     panel.append(pie);
     const previo=rangosAnios.get(clave);
     const indices=previo?.map(a=>disponibles.indexOf(a));
-    const valores=indices?.every(i=>i>=0)?indices:[0,ultimo];
+    const valores=indices?.every(i=>i>=0)&&indices[0]<indices[1]?indices:[0,ultimo];
     for(let i=1;i<ultimo;i++){
       const marca=el("span","marca-anio");
       marca.style.left=`${100*i/ultimo}%`;
@@ -387,8 +395,9 @@
       input.max=ultimo;
       input.value=valores[i];
       input.setAttribute("aria-label",nombre);
+      input.title=nombre+" (mínimo dos años disponibles)";
       input.oninput=()=>{
-        const valor=i?Math.max(valores[0],input.valueAsNumber):Math.min(valores[1],input.valueAsNumber);
+        const valor=i?Math.max(valores[0]+1,input.valueAsNumber):Math.min(valores[1]-1,input.valueAsNumber);
         input.value=valor;
         if(valores[i]===valor)return;
         valores[i]=valor;
@@ -409,7 +418,7 @@
       });
       const visible=a=>a>=desde&&a<=hasta;
       host.replaceChildren();
-      dibujar(datos.filter(r=>visible(anio(r))),visible);
+      dibujar(datos.filter(r=>visible(anio(r))));
     }
     actualizar();
   }
@@ -1023,11 +1032,17 @@
     interiorAnual.append(selector,contenido);
     const botones=["Valores absolutos","Variación interanual"].map((texto,i)=>{
       const boton=el("button",null,texto);boton.type="button";
-      boton.onclick=()=>{mostrarVariacionTarv=i===1;dibujarAnual();};
+      boton.onclick=()=>{mostrarVariacionTarv=i===1;configurarAnual();};
       selector.append(boton);return boton;
     });
-    let visibles=anual,anioVisible=()=>true;
-    function dibujarAnual(){
+    function configurarAnual(){
+      interiorAnual.parentElement.querySelector(".pie-periodo")?.remove();
+      const disponibles=new Set([...anual,...pais].map(r=>Number(r.Anio)));
+      const comparables=[...disponibles].filter(a=>disponibles.has(a-1)).sort((a,b)=>a-b);
+      const datos=mostrarVariacionTarv?comparables.map(Anio=>({Anio})):anual;
+      conRangoAnios(contenido,"tarv-anual",datos,"Anio",dibujarAnual);
+    }
+    function dibujarAnual(visibles){
       botones.forEach((boton,i)=>boton.setAttribute("aria-pressed",String(mostrarVariacionTarv===(i===1))));
       contenido.replaceChildren();
       contenido.classList.toggle("evolucion-absoluta",!mostrarVariacionTarv);
@@ -1037,8 +1052,7 @@
             paleta:{barra:i=>tipos[i]==="Anio_1er_TARV"?"#a5d475":colores[i]}});
         return;
       }
-      const disponibles=new Set([...anual,...pais].map(r=>Number(r.Anio)));
-      const anios=[...disponibles].filter(anio=>anioVisible(anio)&&disponibles.has(anio-1)).sort((a,b)=>a-b);
+      const anios=visibles.map(r=>r.Anio);
       if(!anios.length)return vacio(contenido);
       const territorial=etiquetaJurisdiccion(provincia());
       const ancho=Math.max(260,contenido.clientWidth),alturaFila=83,ejeY=tipos.length*alturaFila+12,alto=ejeY+20;
@@ -1110,11 +1124,7 @@
       el("div","numero-indicador",perdida===null?"—":f(perdida,1)+"%"));
     agregarReferencia(resultado.querySelector(".numero-indicador"),generalPais?window.porcentajePerdidaSeguimientoSVIH(generalPais):null);
     grupoPerdida.append(resultado);
-    conRangoAnios(contenido,"tarv-anual",anual,"Anio",(filas,visible)=>{
-      visibles=filas;
-      anioVisible=visible;
-      dibujarAnual();
-    });
+    configurarAnual();
     flujo(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-flujo"),filas("flujo"));
     tortaCohorte(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-cohorte"),filas("flujo"));
     const mensual=panel(g,"Personas en TARV al 30 de junio de cada año","evolucion-mensual");
