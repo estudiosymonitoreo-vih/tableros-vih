@@ -424,8 +424,9 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .tt-dtg{grid-column:1}.tt-biterapia{grid-column:2;padding:0}
   .tt-flujo{grid-column:3;grid-row:2/4;border-left:1px solid #829dbb;padding-left:18px}
   .tt-meses{grid-column:1;grid-row:3}.tt-drogas{grid-column:2;grid-row:3}
-  .territorial .tt-dtg>.rotulo,.territorial .tt-biterapia>.rotulo{font-size:14px;min-height:41px}
-  .tt-dtg .medidor-lineal,.tt-biterapia .medidor-lineal{font-size:36px;width:100%;align-self:flex-start}
+  .territorial .tt-dtg>.rotulo,.territorial .tt-biterapia>.rotulo{font-size:14px;min-height:42px;padding:3px 0}
+  .territorial :is(.tt-dtg,.tt-biterapia) .numero-indicador{padding:0}
+  .tt-dtg .medidor-lineal,.tt-biterapia .medidor-lineal{font-size:36px;width:100%;align-self:flex-start;flex:1 1 0}
   .territorial .tt-flujo>.rotulo{font-size:15px;height:auto;min-height:44px}
   .territorial-laboratorio{grid-template-rows:88px minmax(0,1fr);gap:16px 36px}
   .tl-viral{gap:20px;padding-bottom:4px}

@@ -1127,6 +1127,15 @@
     configurarAnual();
     flujo(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-flujo"),filas("flujo"));
     tortaCohorte(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-cohorte"),filas("flujo"));
+    const cobertura = filas("tratamiento")[0] || {};
+    const panelCobertura = anotarRecuentosPNG(panel(g, "Cobertura de medicación TARV · últimos 12 meses", "evolucion-cobertura"), cobertura.N_cobertura_tarv);
+    barras(panelCobertura, [
+      {Categoria:"<50%", Valor:cobertura.Cobertura_tarv_menor_50},
+      {Categoria:"50–<80%", Valor:cobertura.Cobertura_tarv_50_79},
+      {Categoria:"80–<95%", Valor:cobertura.Cobertura_tarv_80_94},
+      {Categoria:"≥95%", Valor:cobertura.Cobertura_tarv_95_mas}
+    ].filter(r=>numeric(r.Valor)), "Categoria", "Valor", null, {pct:true});
+    panelCobertura.parentElement.querySelector(".rotulo")?.append(el("small", "", " · N = " + (numeric(cobertura.N_cobertura_tarv) ? f(cobertura.N_cobertura_tarv) : "—")));
     const mensual=panel(g,"Personas en TARV al 30 de junio de cada año","evolucion-mensual");
     const mesesTarv=filas('mensual_tarv').filter(r=>numeric(r.Valor)).sort((a,b)=>a.Fecha.localeCompare(b.Fecha));
     conRangoAnios(mensual,"tarv-mensual",mesesTarv,"Fecha",datosMes=>{
@@ -1436,7 +1445,7 @@
         "N_recomendado", "Porc_recomendado", "esquemas", "tarv_institucion", "meses_dispensa", "farmacos", "lineas"],
       evolucion: ["N_TARV", "N_TARV_vigente", "N_TARV_caducado", "Porc_caducados", "perdidos_90_179", "perdidos_180_mas",
         "Prop_perdida_seguimiento", "N_VIH_seguimiento", "Dispensa_TARV", "Personas_en_TARV", "Anio_1er_TARV",
-        "tarv_interanual", "flujo", "cohorte"],
+        "tarv_interanual", "flujo", "cohorte", "cobertura_tarv"],
       laboratorio: ["Prop_indetectables", "Prop_con_info_cv", "distribucion_cd4", "Prop_con_info_cd4", "estudios_cv", "estudios_cd4"],
       prep: ["N_prep", "Porc_prep", "PrEP_inicios", "PrEP_retiros", "prep_institucion", "prep_mensual", "PrEP_genero", "PrEP_genero_edad"],
       pep: ["pep_episodios", "pep_personas", "pep_institucion", "pep_mensual", "pep_genero", "pep_genero_edad"],
