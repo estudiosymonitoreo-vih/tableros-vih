@@ -92,8 +92,8 @@
     meses:"Distribución de las personas en TARV por meses de medicación en el último retiro",
     lineas:"Distribución por línea de tratamiento de las personas en TARV de 15 años o más",
     "tt-meses":"Distribución de las personas en TARV por meses de medicación en el último retiro",
-    "evolucion-flujo":"Flujos de seguimiento de las personas en TARV durante los últimos 12 meses",
-    "evolucion-cohorte":"Situación actual de las personas que estaban en TARV hace un año",
+    "evolucion-flujo":"Evolución de las personas en TARV durante el último año",
+    "evolucion-cohorte":"Situación actual de quienes estaban en TARV hace un año",
     "evolucion-mensual":"Evolución mensual de las personas en TARV con valores al 30 de junio de cada año",
     "tt-dtg":"Proporción de personas en TARV con esquemas basados en DTG",
     "tt-biterapia":"Proporción de personas en TARV con biterapia (DTG/3TC o DTG/DRV800)",
@@ -108,7 +108,15 @@
     if(cl==="profilaxis-anual")tituloPng=host.classList.contains("es-pep")?
       "Personas y dispensas de PeP por año":"Personas en PrEP por año según tipo de retiro";
     if(tituloPng)p.dataset.tituloExportacion=tituloPng;
-    p.append(el("h3","rotulo",titulo));const c=el("div","interior");p.append(c);host.append(p);return c;};
+    const rotulo=el("h3","rotulo",titulo);
+    const ayuda = {meses:"meses_dispensa", "tt-meses":"meses_dispensa", "evolucion-flujo":"flujo", "tt-flujo":"flujo", recomendado:"primera_eleccion", biterapia:"biterapia", "tt-biterapia":"biterapia"}[cl] || (cl==="mini" && titulo==="Ya deberían haber retirado nuevamente medicación" ? "medicacion_agotada" : null);
+    if(ayuda){
+      const texto=el("span",null,titulo);
+      texto.append(window.botonAyudaSVIH(ayuda));
+      rotulo.replaceChildren(texto);
+      if(!tituloPng)p.dataset.tituloExportacion=titulo;
+    }
+    p.append(rotulo);const c=el("div","interior");p.append(c);host.append(p);return c;};
   const nota=(host,text)=>host.append(el("p","nota",text));
   function alternarUnidad(host, dibujar){
     const panel=host.parentElement, boton=el('button','alternar-unidad');
@@ -173,14 +181,15 @@
     // Nunca sumar claves repetidas silenciosamente.
     if(new Set(a.map(r=>JSON.stringify([r[x],serie?r[serie]:""]))).size!==a.length){nota(host,"Hay claves duplicadas en la fuente; no se agregaron valores.");return;}
     const territorial=!!host.closest('.territorial'),historico=!!host.closest('.historico-grafico'),cs=paleta?ss.map((_,i)=>paleta.barra(i,ss.length)):historico?["#f6a04d","#4285f4","#ae7ce5","#86bbc0"]:colores;
-    const anualTarv=!!host.closest('.evolucion-absoluta'),anualPrep=!!host.closest('.es-prep .profilaxis-anual'),anualPep=!!host.closest('.es-pep .profilaxis-anual'),reserva=anualTarv?88:anualPrep?56:anualPep?20:serie?32:12;
+    const anualTarv=!!host.closest('.evolucion-absoluta'),anualPrep=!!host.closest('.es-prep .profilaxis-anual'),anualPep=!!host.closest('.es-pep .profilaxis-anual'),reserva=anualTarv?106:anualPrep?56:anualPep?20:serie?32:12;
     const anualTerritorial=horizontal&&!!host.closest('.tg-anual');
     const perfilMediana=!!host.closest('.perfil-mediana'),comparadorTerritorial=!!host.closest('.tc-grafico');
     const rankingRegional=horizontal&&!!host.closest('.mapa-regional-grid');
     const etiquetasCompactas=etiquetasHorizontales||comparadorTerritorial;
     const comparadorHospital=comparadorTerritorial&&!!host.closest('[data-ambito="provincial"]');
     // Recuperar altura de trazado bajo los títulos de Evolución TARV, sin mover sus paneles.
-    const evolucionCompacta=anualTarv||!!host.closest('.evolucion-mensual');
+    const mensualTarv=!!host.closest('.evolucion-mensual');
+    const evolucionCompacta=anualTarv||mensualTarv;
     // El límite cuenta barras reales (también varios períodos), no categorías.
     // El intervalo más denso determina el ancho incluso al desplazar el gráfico.
     const maxBarrasVisibles=comparadorHospital?10:20;
@@ -200,7 +209,7 @@
       formato(brecha.limite).length)*7+12:0;
     const reservaVertical=tituloVista&&!territorial?24:(perfilMediana?0:reserva)+(historico?14:0);
     const margenFarmacos=host.closest('.diseno-tratamiento .drogas')?76:null;
-    const W=Math.max(brechaHorizontal?170+2*anchoBrecha+100:200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-reservaVertical,host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(margenFarmacos??(anualTerritorial?39:anualTarv||anualPrep?45:Math.min(170,W*.38)))+anchoBrecha:52,right=horizontal?Math.max(58,anchoBrecha):26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:anualTarv?38:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):56,iw=W-left-right,ih=H-top-bottom;
+    const W=Math.max(brechaHorizontal?170+2*anchoBrecha+100:200,host.clientWidth,anchoLimite,anchoAvisos,historico&&!comparadorHospital?xs.length*ss.length*(comparadorTerritorial?34:12)+78:0),H=Math.max(120,host.clientHeight-reservaVertical,host.closest(".perfil-residencia")?xs.length*26+60:0),left=horizontal?(margenFarmacos??(anualTerritorial?39:anualTarv||anualPrep?45:Math.min(170,W*.38)))+anchoBrecha:52,right=horizontal?Math.max(58,anchoBrecha):26,top=host.closest(".comparativo-barras")?4:comparadorHospital?28:comparadorTerritorial?56:historico?28:anualTarv?38:evolucionCompacta?4:22,bottom=horizontal?(host.closest(".comparativo-barras")?14:26):comparadorTerritorial?54:historico?(xs.length<=8?42:110):anualPep?30:perfilMediana?42:territorial?(referencias?56:38):mensualTarv?22:56,iw=W-left-right,ih=H-top-bottom;
     const magnitudes=[...a.map(r=>r[y]),...lineasPais.map(r=>r.valor)].filter(numeric);
     const bruto=Math.max(0,...magnitudes),pot=10**Math.floor(Math.log10(bruto/4||1)),salto=[1,2,2.5,5,10].find(z=>z*pot>=bruto/4)*pot;
     const max=pct?100:Math.ceil(bruto/(salto||1))*(salto||1),min=Math.min(0,...magnitudes);
@@ -417,8 +426,17 @@
         pista.style.setProperty(i?"--hasta":"--desde",i?1-valores[i]/ultimo:valores[i]/ultimo);
       });
       const visible=a=>a>=desde&&a<=hasta;
-      host.replaceChildren();
+      if(clave==="tarv-anual"&&grupo.parentElement===host){
+        [...host.children].forEach(n=>{if(n!==grupo)n.remove();});
+      }else host.replaceChildren();
       dibujar(datos.filter(r=>visible(anio(r))));
+      if(clave==="tarv-anual"){
+        const grafico=host.querySelector(":scope > svg");
+        if(grafico){
+          if(grupo.parentElement===host)grupo.before(grafico);
+          else grafico.after(grupo);
+        }
+      }
     }
     actualizar();
   }
@@ -952,9 +970,7 @@
     const superior=el('div','tratamiento-superior');g.append(superior);
     tarjetasTotal(superior,[['Personas en TARV',general().N_TARV],['Ya deberían haber retirado nuevamente medicación',a.Porc_caducados,true],['Instituciones que dispensan TARV',general().N_instituciones_disp_TARV]]);
     agregarReferencia(superior.children[1].querySelector('.numero-indicador'),pais?.Porc_caducados);
-    superior.children[1].append(el('small','nota-carga','Puede estar afectado por demoras de carga'));
     [['Esquemas basados en DTG','Prop_DTG_tto','N_DTG_tto','dtg'],['Biterapia','Prop_biterapia','Biterapia','biterapia'],['Primera línea de primera elección','Porc_recomendado','N_recomendado','recomendado']].forEach(([n,p,v,cl])=>medidor(panel(g,n,cl),a[p],a[v],pais?.[p]));
-    g.querySelector('.biterapia>.rotulo').append(el('small','subtitulo-esquema','DTG/3TC, DRV800/3TC o DTG/DRV800'));
     tablaEditorial(panel(g,'Principales esquemas','esquemas'),filas('esquemas'),[['drogas','Esquema'],['cantidad','Personas'],['cantidad_p','%',1,true]],5);
     tablaEditorial(panel(g,'Personas en TARV por institución','instituciones'),participacion(d.mapa.filter(r=>r.Provincia_atencion===provincia()),'cantidad'),[['nombre_institucion','Institución'],['cantidad','Personas'],['participacion','%',1,true]],5);
     const meses=['1 mes','2 meses','3 meses o más'];
@@ -1036,6 +1052,7 @@
       selector.append(boton);return boton;
     });
     function configurarAnual(){
+      contenido.querySelector(":scope > .rango-anios")?.remove();
       interiorAnual.parentElement.querySelector(".pie-periodo")?.remove();
       const disponibles=new Set([...anual,...pais].map(r=>Number(r.Anio)));
       const comparables=[...disponibles].filter(a=>disponibles.has(a-1)).sort((a,b)=>a-b);
@@ -1044,7 +1061,7 @@
     }
     function dibujarAnual(visibles){
       botones.forEach((boton,i)=>boton.setAttribute("aria-pressed",String(mostrarVariacionTarv===(i===1))));
-      contenido.replaceChildren();
+      [...contenido.children].forEach(n=>{if(!n.matches(".rango-anios"))n.remove();});
       contenido.classList.toggle("evolucion-absoluta",!mostrarVariacionTarv);
       if(!mostrarVariacionTarv){
         barras(contenido,visibles.map(r=>({...r,Tipo_de_metrica:nombres[r.Tipo_de_metrica]})),
@@ -1124,30 +1141,55 @@
       el("div","numero-indicador",perdida===null?"—":f(perdida,1)+"%"));
     agregarReferencia(resultado.querySelector(".numero-indicador"),generalPais?window.porcentajePerdidaSeguimientoSVIH(generalPais):null);
     grupoPerdida.append(resultado);
+    grupoTarv.append(window.botonAyudaSVIH("recuento_tarv"));
+    grupoPerdida.append(window.botonAyudaSVIH("recuento_perdida"));
     configurarAnual();
-    flujo(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-flujo"),filas("flujo"));
-    tortaCohorte(panel(g,"Situación de quienes hace un año estaban en TARV","evolucion-cohorte"),filas("flujo"));
-    const cobertura = filas("tratamiento")[0] || {};
-    const panelCobertura = anotarRecuentosPNG(panel(g, "Cobertura de medicación TARV · últimos 12 meses", "evolucion-cobertura"), cobertura.N_cobertura_tarv);
-    barras(panelCobertura, [
-      {Categoria:"<50%", Valor:cobertura.Cobertura_tarv_menor_50},
-      {Categoria:"50–<80%", Valor:cobertura.Cobertura_tarv_50_79},
-      {Categoria:"80–<95%", Valor:cobertura.Cobertura_tarv_80_94},
-      {Categoria:"≥95%", Valor:cobertura.Cobertura_tarv_95_mas}
-    ].filter(r=>numeric(r.Valor)), "Categoria", "Valor", null, {pct:true});
-    panelCobertura.parentElement.querySelector(".rotulo")?.append(el("small", "", " · N = " + (numeric(cobertura.N_cobertura_tarv) ? f(cobertura.N_cobertura_tarv) : "—")));
-    const mensual=panel(g,"Personas en TARV al 30 de junio de cada año","evolucion-mensual");
+    flujo(panel(g,"Evolución de las personas en TARV durante el último año","evolucion-flujo"),filas("flujo"));
+    tortaCohorte(panel(g,"Situación actual de quienes estaban en TARV hace un año","evolucion-cohorte"),filas("flujo"));
+    const inferior=el("div","evolucion-inferior");g.append(inferior);
+    const cobertura=filas("tratamiento")[0]||{};
+    const panelCobertura=anotarRecuentosPNG(panel(inferior,"Cobertura de medicación TARV · últimos 12 meses","evolucion-cobertura"),cobertura.N_cobertura_tarv);
+    panelCobertura.parentElement.querySelector(".rotulo").append(window.botonAyudaSVIH("cobertura_tarv"));
+    const categoriasCobertura=[
+      ["<50%",cobertura.Cobertura_tarv_menor_50,"#9ed9fa"],
+      ["50–<80%",cobertura.Cobertura_tarv_50_79,"#f6a04d"],
+      ["80–<95%",cobertura.Cobertura_tarv_80_94,"#b6a4e4"],
+      ["≥95%",cobertura.Cobertura_tarv_95_mas,"#86bbc0"]
+    ];
+    if(categoriasCobertura.every(([,valor])=>numeric(valor))&&cobertura.N_cobertura_tarv>0){
+      const W=Math.max(220,panelCobertura.clientWidth-10), H=Math.max(120,panelCobertura.clientHeight-2), superior=5, alto=H-superior-4, x=35, ancho=Math.min(62,W*.28);
+      const grafico=sv("svg",{viewBox:`0 0 ${W} ${H}`,class:"grafico-svg cobertura-apilada",role:"img","aria-label":"Columna vertical apilada de cobertura TARV al 100%"});
+      let y=superior+alto;
+      grafico.append(sv("text",{x:x-5,y:superior+9,"text-anchor":"end",fill:"white","font-size":10},"100%"),
+        sv("text",{x:x-5,y:superior+alto,"text-anchor":"end",fill:"white","font-size":10},"0%"));
+      categoriasCobertura.forEach(([categoria,valor,color],i)=>{
+        const segmento=alto*valor/100;
+        y-=segmento;
+        const rect=sv("rect",{x,y,width:ancho,height:segmento,fill:color,class:"segmento-cobertura","data-categoria":categoria,"data-valor":valor});
+        rect.append(sv("title",{},`${categoria}: ${f(valor,1)}%`));grafico.append(rect);
+        const rotulo=f(valor,1)+"%", cabe=segmento>=13;
+        if(cabe)grafico.append(sv("text",{x:x+ancho/2,y:y+segmento/2,"dominant-baseline":"central","text-anchor":"middle",fill:"#182842","font-size":12,"font-weight":700},rotulo));
+        const lx=x+ancho+14,ly=superior+(i+.5)*alto/4+4;
+        grafico.append(sv("rect",{x:lx,y:ly-9,width:10,height:10,fill:color}),
+          sv("text",{x:lx+15,y:ly,fill:"white","font-size":11},cabe?categoria:`${categoria} · ${rotulo}`));
+      });
+      panelCobertura.append(grafico);
+    }else vacio(panelCobertura);
+    panelCobertura.parentElement.querySelector(".rotulo")?.append(el("small","cobertura-total","N = "+(numeric(cobertura.N_cobertura_tarv)?f(cobertura.N_cobertura_tarv):"—")));
+    const mensual=panel(inferior,"Personas en TARV al 30 de junio de cada año","evolucion-mensual");
     const mesesTarv=filas('mensual_tarv').filter(r=>numeric(r.Valor)).sort((a,b)=>a.Fecha.localeCompare(b.Fecha));
     conRangoAnios(mensual,"tarv-mensual",mesesTarv,"Fecha",datosMes=>{
       barras(mensual,datosMes,"Fecha","Valor",null,{linea:true});
       const grafMes=mensual.querySelector('svg');
       if(grafMes&&datosMes.length){
         const junios=datosMes.filter(r=>r.Fecha.slice(5,7)==='06').slice(-5),fechasJunio=new Set(junios.map(r=>r.Fecha)),ultimoJunio=junios.at(-1)?.Fecha;
-        const puntos=[...grafMes.querySelectorAll('circle')],H=grafMes.viewBox.baseVal.height;
+        const puntos=[...grafMes.querySelectorAll('circle')],{width:W,height:H}=grafMes.viewBox.baseVal;
+        grafMes.querySelectorAll('.etiqueta-categoria').forEach(n=>n.remove());
+        const fuente=Math.max(10,Math.min(16,(W-78)/Math.max(1,junios.length)/4.5));
         datosMes.forEach((r,i)=>{
           if(!fechasJunio.has(r.Fecha)||!puntos[i])return;
           const x=puntos[i].getAttribute('cx'),anio=r.Fecha.slice(0,4);
-          grafMes.append(sv('text',{class:'corte-junio-anio','data-fecha':r.Fecha,x,y:H*.52,'text-anchor':'middle',fill:'white','font-size':11},anio),sv('text',{class:'corte-junio-valor','data-fecha':r.Fecha,x,y:H*.52+24,'text-anchor':'middle',fill:r.Fecha===ultimoJunio?'#f6a04d':'white','font-size':22},f(r.Valor)));
+          grafMes.append(sv('text',{class:'corte-junio-anio','data-fecha':r.Fecha,x,y:H-9,'text-anchor':'middle',fill:'white','font-size':11},anio),sv('text',{class:'corte-junio-valor','data-fecha':r.Fecha,x,y:H-39,'text-anchor':'middle',fill:r.Fecha===ultimoJunio?'#f6a04d':'white','font-size':fuente},f(r.Valor)));
         });
         grafMes.querySelectorAll('polyline').forEach(p=>p.setAttribute('stroke','#b8d8f6'));
         puntos.forEach((p,i)=>p.setAttribute('fill',i===puntos.length-1?'#f6a04d':'#b8d8f6'));
@@ -1165,11 +1207,11 @@
     }else supresion.append(el("p","sin-informacion-suficiente","Sin información suficiente"));
     resumen.append(supresion);
     if(suficienteCV&&numeric(actual.Prop_indetect_IC95_inf)&&numeric(actual.Prop_indetect_IC95_sup))resumen.append(el("div","viral-ic",`IC 95   ${f(actual.Prop_indetect_IC95_inf,1)}%  ${f(actual.Prop_indetect_IC95_sup,1)}%`));
-    const cobertura=el("div","viral-cobertura cobertura-laboratorio"),valorCobertura=el("strong",null,numeric(actual.Prop_con_info_cv)?f(actual.Prop_con_info_cv,1)+"%":"—");valorCobertura.style.color=window.colorInformacionCargaViralSVIH(actual.Prop_con_info_cv);cobertura.append(el("span",null,"Información sobre carga viral"),valorCobertura);agregarReferencia(cobertura,generalPais?.Prop_con_info_cv);resumen.parentElement.append(cobertura);
+    const cobertura=el("div","viral-cobertura cobertura-laboratorio"),valorCobertura=el("strong",null,numeric(actual.Prop_con_info_cv)?f(actual.Prop_con_info_cv,1)+"%":"—");valorCobertura.style.color=window.colorInformacionCargaViralSVIH(actual.Prop_con_info_cv);const etiquetaCV=el("span",null,"Disponibilidad de información");etiquetaCV.append(window.botonAyudaSVIH("informacion_cv"));cobertura.append(etiquetaCV,valorCobertura);agregarReferencia(cobertura,generalPais?.Prop_con_info_cv);resumen.parentElement.append(cobertura);
     const cd=panel(g,"Distribución de CD4 en personas en TARV","laboratorio-cd4"),info=el("div","cd4-cobertura cobertura-laboratorio");
     const proporcionCD4=filas("cd4_cobertura")[0]?.Prop_con_info_cd4,valorCD4=el("strong",null,numeric(proporcionCD4)?f(proporcionCD4,1)+"%":"—");
     valorCD4.style.color=window.colorInformacionCargaViralSVIH(proporcionCD4);
-    info.append(el("span",null,"Información sobre CD4"),valorCD4);agregarReferencia(info,filaPais("cd4_cobertura")?.Prop_con_info_cd4);cd.parentElement.append(info);
+    const etiquetaCD4=el("span",null,"Disponibilidad de información");etiquetaCD4.append(window.botonAyudaSVIH("informacion_cd4"));info.append(etiquetaCD4,valorCD4);agregarReferencia(info,filaPais("cd4_cobertura")?.Prop_con_info_cd4);cd.parentElement.append(info);
     const ordenCD4=["500 o más","350 a 499","200 a 349","<200"],dist=filas("cd4_distribucion").slice().sort((a,b)=>ordenCD4.indexOf(a.intervalo_cd4)-ordenCD4.indexOf(b.intervalo_cd4));if(!(numeric(proporcionCD4)&&proporcionCD4>=50))cd.append(el("p","sin-informacion-suficiente","Sin información suficiente"));else if(!dist.length)vacio(cd);else{const bar=el("div","cd4-barra");dist.forEach((r,i)=>{const seg=el("span",r.intervalo_cd4==="<200"?"cd4-menor-200":null,f(r.porcentaje,1)+"%");seg.style.width=(numeric(r.porcentaje)?r.porcentaje:0)+"%";seg.style.background=colores[i%7];seg.title=r.intervalo_cd4+": "+f(r.n_personas)+" personas";bar.append(seg)});cd.append(bar);leyenda(cd,dist.map(r=>r.intervalo_cd4));
       const cd4Pais=t.cd4_distribucion?.find(r=>ordenJurisdiccion(r.Provincia_atencion)===0&&r.intervalo_cd4==="<200");
       agregarReferencia(cd.querySelector(".leyenda"),cd4Pais?.porcentaje,"CD4 <200 nacional");

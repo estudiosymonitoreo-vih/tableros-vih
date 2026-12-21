@@ -7,8 +7,8 @@ window.SVIH_CATALOGO_INDICADORES = Object.freeze({
   "N_prep": ["Personas en PrEP", "Personas con profilaxis preexposición al VIH vigente al corte según las dispensas registradas en el SVIH.", "Se usa el recuento del subsector público para el ámbito seleccionado."],
   "Porc_caducados": ["Personas en TARV con medicación agotada (%)", "Entre las personas en TARV al corte, porcentaje cuya medicación de la última dispensa ya se agotó.", "La cohorte TARV incluye el margen de hasta 90 días a partir del fin de la medicación. Una demora en registrar un retiro puede afectar el indicador."],
   "N_instituciones_disp_TARV": ["Instituciones de última dispensa de personas en TARV", "Cantidad de códigos institucionales distintos de la última dispensa de personas con En_TARV igual a Si al corte. Se territorializa con el catálogo de la institución dispensadora y se excluyen códigos faltantes.", "La institución se identifica mediante el último remito VIH y su código institucional. Se excluyen los códigos faltantes."],
-  "Prop_notificados": ["% de personas casos abiertos en el SNVS", "Porcentaje de personas en TARV al corte con notificación registrada en el Sistema Nacional de Vigilancia de la Salud (SNVS).", "El denominador es el total de personas en TARV al corte del agregado seleccionado."],
-  "Prop_caso_confirmado": ["% de personas con casos confirmados en el SNVS", "Porcentaje de personas en TARV al corte con caso de VIH confirmado en el SNVS.", "El denominador es el total de personas en TARV al corte, incluido quien no tiene notificación."],
+  "Prop_notificados": ["% de personas casos abiertos en el SNVS", "Porcentaje de personas en TARV con un caso abierto en el SNVS, independientemente de la completitud de la notificación epidemiológica.", "El denominador es el total de personas en TARV al corte del agregado seleccionado."],
+  "Prop_caso_confirmado": ["% de personas con casos confirmados en el SNVS", "Porcentaje de personas en TARV con un caso abierto en el SNVS que cuenta con fecha de diagnóstico registrada.", "El denominador es el total de personas en TARV al corte, incluido quien no tiene notificación."],
   "revincular": ["N° de personas a revincular", "Personas fuera de TARV con retiro en los últimos 12 meses y al menos 90 días desde el vencimiento de la última dispensa.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación."],
   "Prop_a_revincular": ["% de personas a revincular", "Número de personas a revincular dividido por el número de personas en TARV hace 12 meses, por 100.", "Es una medida distinta de la proporción de pérdida de seguimiento, que usa personas en TARV al corte más personas a revincular."],
   "Prop_indetectables": ["Carga viral indetectable (<50 copias/mL)", "Porcentaje de personas en TARV con resultado de carga viral inferior a 50 copias/mL entre quienes tienen un resultado válido en los últimos 12 meses.", "Se toma el último resultado válido. Las tarjetas requieren cobertura de al menos 50 % para mostrar el porcentaje. El IC del 95 %, cuando se presenta, se refiere al agregado con datos."],
@@ -65,8 +65,8 @@ window.SVIH_CATALOGO_INDICADORES = Object.freeze({
   "meses_dispensa": ["Meses de medicación en la última dispensa", "Porcentaje de personas en tratamiento antirretroviral (TARV) según la cantidad de meses de medicación entregada en su última dispensa: 1 mes, 2 meses o tres meses o más.", "Se toma el último remito."],
   "farmacos": ["Personas en TARV por fármaco", "Recuento o porcentaje de personas en TARV cuyo último tratamiento prescripto incluye el fármaco indicado, según la unidad disponible en el tablero.", "Las categorías pueden superponerse. Se muestran XTC (lamivudina o emtricitabina), DTG, DRV800, RAL, EFV, AZT y NVP según el panel."],
   "lineas": ["Personas en TARV de 15 años o más por línea de tratamiento", "Personas de 15 años o más en TARV, por primera, segunda y tercera línea. El denominador incluye a las personas con línea sin información.", "Se calcula en base a los ttos prescriptos en el SVIH."],
-  "flujo": ["Evolución de las personas en TARV el último año", "Comparación de las personas en TARV hace un año y ahora.", "Es un gráfico tipo sankey. Los nodos de la izquierda son las personas en TARV hace un año y las altas durante el último año. Los nodos de la derecha son las personas que estaban en TARV hace un año, las altas durante el último año, las fallecidas, pasadas a otro sistema (su última dispensa tenía PUCO o actualmente con obra social) o perdidos entre 3 y 6 meses y de entre 6 y 12 meses (no volvieron a buscar medicación)."],
-  "cohorte": ["Situación de quienes estaban en TARV hace un año", "Distribución al corte de las personas que estaban en TARV hace un año, según su situación actual.", "El denominador es la cohorte de hace un año. Las altas posteriores se contabilizan por separado en el diagrama de flujo."],
+  "flujo": ["Evolución de las personas en TARV durante el último año", "Comparación de las personas en TARV hace un año y ahora.", "Es un gráfico tipo sankey. Los nodos de la izquierda son las personas en TARV hace un año y las altas durante el último año. Los nodos de la derecha son las personas que estaban en TARV hace un año, las altas durante el último año, las fallecidas, pasadas a otro sistema (su última dispensa tenía PUCO o actualmente con obra social) o perdidos entre 3 y 6 meses y de entre 6 y 12 meses (no volvieron a buscar medicación)."],
+  "cohorte": ["Situación actual de quienes estaban en TARV hace un año", "Distribución al corte de las personas que estaban en TARV hace un año, según su situación actual.", "El denominador es la cohorte de hace un año. Las altas posteriores se contabilizan por separado en el diagrama de flujo."],
   "estudios_cv": ["Estudios de carga viral por año", "Por año, número de estudios de carga viral, personas con al menos un estudio y promedio de estudios por persona estudiada.", "El promedio divide el número de estudios por el número de personas con al menos un estudio en ese año. Algunos registros pueden faltar por demoras o diferencias de carga."],
   "estudios_cd4": ["Estudios de CD4 por año", "Por año, número de estudios de CD4, personas con al menos un estudio y promedio de estudios por persona estudiada.", "El promedio divide el número de estudios por el número de personas con al menos un estudio en ese año. Algunos registros pueden faltar por demoras o diferencias de carga."],
   "PrEP_inicios": ["Personas con primer retiro de PrEP en el año", "Personas con un primer retiro de PrEP registrado durante el año.", "La primera dispensa se identifica en el historial disponible en el SVIH."],
@@ -154,3 +154,64 @@ window.listadoDefinicionesSVIH = (ambito, solapas) => {
     };
   });
 };
+// Ayudas contextuales de los tableros.
+(() => {
+  const ayudas = {
+    N_TARV: ['Personas en TARV', 'Número de personas con VIH en tratamiento antirretroviral en el subsector público de salud a la fecha de corte. Para determinar si una persona continúa en TARV, se considera la duración de la medicación de su última dispensa más un período de 90 días.'],
+    N_TARV_criterio_OMS: ['TARV · criterio ONUSIDA', 'Personas en tratamiento antirretroviral según el criterio de ONUSIDA, que considera la duración de la última medicación dispensada más un margen de 28 días.'],
+    N_VIH_seguimiento: ['Personas con VIH con alguna prestación', 'Número de personas con al menos una prestación registrada en el SVIH durante el año indicado. Incluye dispensas de medicación, estudios de carga viral, CD4 y prestaciones de profilaxis por transmisión vertical.'],
+    Prop_notificados: ['Notificados en el SNVS', 'Personas en TARV con un caso abierto en el SNVS, independientemente de la completitud de la notificación epidemiológica.'],
+    Prop_caso_confirmado: ['Correctamente notificados en el SNVS', 'Personas en TARV con un caso abierto en el SNVS que cuenta con fecha de diagnóstico registrada.'],
+    meses_dispensa: ['Meses de medicación en última entrega', 'Distribución porcentual de las personas en TARV según la cantidad de meses de medicación recibida en su última dispensa (1 mes, 2 meses o 3 meses o más).\n\nEl denominador es el total de personas en TARV a la fecha de corte.'],
+    biterapia: ['Biterapia', 'Personas en TARV cuyo último remito de VIH corresponde a alguno de estos esquemas:\n\n• DTG / 3TC\n• DRV800 / 3TC\n• DTG / DRV800\n\nSe admite RTV adicional. Las drogas deben constar en el mismo remito. El porcentaje se calcula sobre el total de personas en TARV.'],
+    primera_eleccion: ['Primera línea de primera elección', 'Personas de 15 años o más en primera línea de TARV con alguno de estos esquemas:\n\n• DTG / TDF / XTC\n• DTG / ABC / XTC\n• DTG / TAF / XTC\n• DTG / XTC\n\nXTC representa lamivudina (3TC) o emtricitabina (FTC). El porcentaje se calcula sobre las personas de 15 años o más en primera línea de TARV.'],
+    cobertura_tarv: ['Cobertura de medicación TARV', 'Porcentaje de días cubiertos por la medicación dispensada respecto de los días esperados de tratamiento durante los últimos 12 meses.\n\nSe contemplan las fechas de inicio o revinculación al tratamiento, fallecimiento y adquisición de cobertura social. Se excluyen las personas con dispensas por PUCO en esa ventana.\n\nEl gráfico agrupa a las personas según su cobertura individual. Las dispensas permiten estimar la disponibilidad de medicación.'],
+    flujo: ['Evolución de las personas en TARV durante el último año', 'El diagrama de flujo muestra a las personas en TARV hace un año y las altas posteriores. Las cintas conectan esos grupos con su situación actual y su grosor representa la cantidad de personas. Los destinos incluyen continuidad de tratamiento, interrupciones en el retiro, posible cambio de subsistema de salud y fallecimiento.'],
+    informacion_cv: ['Información sobre carga viral', 'Porcentaje de personas en TARV a la fecha de corte cuya última carga viral tiene un resultado válido (detectable o indetectable) en los últimos 12 meses. El denominador es el total de personas en TARV.\n\nLa disponibilidad incluye los estudios cercanos al diagnóstico. Para mostrar el indicador de indetectabilidad se requiere al menos un 50% de cobertura.'],
+    informacion_cd4: ['Información sobre CD4', 'Porcentaje de personas en TARV a la fecha de corte cuya última determinación de CD4 tiene un resultado numérico válido y una fecha registrada dentro de los últimos 12 meses, incluido el día del corte. El denominador es el total de personas en TARV.\n\nSe requiere al menos un 50% de cobertura para mostrar la distribución de CD4.'],
+    medicacion_agotada: ['Ya deberían haber retirado nuevamente medicación', 'Personas en TARV cuya última medicación dispensada se agotó, pero que todavía se encuentran dentro del margen de 90 días. El porcentaje se calcula sobre el total de personas en TARV.\n\nEl indicador puede verse afectado por demoras en el registro de las dispensas.'],
+    recuento_tarv: ['Personas en TARV', 'El total de personas en TARV se compone de dos grupos.\n\nEn TARV normal: personas cuya última medicación dispensada todavía está vigente.\n\nYa deberían haber vuelto: personas cuya medicación se agotó, pero que todavía se encuentran dentro del margen de 90 días.'],
+    recuento_perdida: ['Pérdida de seguimiento', 'Personas fuera de TARV que retiraron medicación durante los últimos 12 meses, agrupadas según el tiempo transcurrido desde su agotamiento (90 a 179 días o 180 días o más).\n\nEl porcentaje de pérdida de seguimiento se calcula dividiendo la suma de ambos grupos por el total de personas en TARV más las personas de esos dos grupos.']
+  };
+  let abierta = null;
+  function cerrar() {
+    if (!abierta) return;
+    abierta.boton.setAttribute('aria-expanded', 'false');
+    abierta.ventana.remove();
+    abierta = null;
+  }
+  window.botonAyudaSVIH = (id, clase = '') => {
+    const [titulo, texto] = ayudas[id];
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = `ayuda-indicador ${clase}`;
+    boton.textContent = 'i';
+    boton.setAttribute('aria-label', `Información sobre ${titulo}`);
+    boton.setAttribute('aria-expanded', 'false');
+    boton.addEventListener('click', event => {
+      event.stopPropagation();
+      if (abierta?.boton === boton) { cerrar(); return; }
+      cerrar();
+      const ventana = document.createElement('div');
+      ventana.className = 'ayuda-indicador-ventana';
+      ventana.setAttribute('role', 'region');
+      ventana.setAttribute('aria-label', titulo);
+      const encabezado = document.createElement('strong');
+      encabezado.textContent = titulo;
+      const cuerpo = document.createElement('p');
+      cuerpo.textContent = texto;
+      ventana.append(encabezado, cuerpo);
+      document.body.append(ventana);
+      const r = boton.getBoundingClientRect(), ancho = ventana.offsetWidth, alto = ventana.offsetHeight;
+      ventana.style.left = `${Math.max(8, Math.min(r.left, innerWidth - ancho - 8))}px`;
+      ventana.style.top = `${r.bottom + alto + 8 <= innerHeight ? r.bottom + 6 : Math.max(8, r.top - alto - 6)}px`;
+      boton.setAttribute('aria-expanded', 'true');
+      abierta = {boton, ventana};
+    });
+    return boton;
+  };
+  document.addEventListener('click', event => { if (abierta && !abierta.ventana.contains(event.target)) cerrar(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && abierta) { abierta.boton.focus(); cerrar(); } });
+  window.addEventListener('resize', cerrar);
+  document.addEventListener('territorio-tablero', cerrar);
+})();

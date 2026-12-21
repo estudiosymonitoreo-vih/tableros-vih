@@ -47,6 +47,7 @@
     cont.className = "tarjeta" + (["Casos_2024", "Enf_avanz_2023_2024", "N_TARV", "N_instituciones_disp_TARV"].includes(campo) ? " destacado" : "");
     cont.dataset.campo = campo;
     const label = document.createElement("div"); label.className = "etiqueta"; const textoLabel=document.createElement("span");textoLabel.textContent=titulo;label.append(textoLabel);
+    if (["N_TARV_criterio_OMS","N_VIH_seguimiento_2026","Prop_notificados","Prop_caso_confirmado"].includes(campo)) textoLabel.append(window.botonAyudaSVIH(campo === "N_VIH_seguimiento_2026" ? "N_VIH_seguimiento" : campo));
     if (campo === "Prop_indetectables") {
       const umbral = document.createElement("small");
       umbral.className = "umbral-indetectable";
@@ -161,6 +162,7 @@
     dibujarMapa(provincia);
     document.dispatchEvent(new CustomEvent("territorio-tablero", {detail:provincia}));
   }
+  $("titulo-tarv").querySelector(".subtitulo-tarv").append(window.botonAyudaSVIH("N_TARV"));
   $("fecha").textContent = "Corte: " + datos.fecha;
   $("demo").hidden = !datos.demostracion;
   if (datos.faltantes.length) { $("faltantes").hidden=false; $("faltantes").textContent="Hay indicadores ausentes en la fuente; se muestran como —: " + datos.faltantes.join(", "); }

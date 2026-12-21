@@ -598,7 +598,7 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 .evolucion-perdida-etiqueta{font-size:12px;font-weight:700;line-height:1.2}
 .evolucion-perdida-flecha{position:absolute;left:0;bottom:auto;top:3px;font-size:25px;line-height:1.15}
 .evolucion-resumen .evolucion-perdida .numero-indicador{color:#9ed9fa!important;text-align:center}
-.evolucion-grupos-tarv>.mini:last-child .numero-indicador{color:#fff0c2!important;padding-left:0}
+.evolucion-grupos-tarv>.mini:last-of-type .numero-indicador{color:#fff0c2!important;padding-left:0}
 :root{--tarv-sin-retiro-90:#ffd09c;--tarv-sin-retiro-180:#f6a04d}
 .evolucion-grupos-perdida>.mini:first-child .numero-indicador{color:var(--tarv-sin-retiro-90)!important}
 .evolucion-grupos-perdida>.mini:nth-child(3) .numero-indicador{color:var(--tarv-sin-retiro-180)!important}
@@ -743,3 +743,22 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
     margin: 0 0 10px;
   }
 }
+
+/* Ayudas contextuales: ventana fuera del lienzo escalado y sus recortes. */
+button.ayuda-indicador{
+  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+  width:15px;height:15px;min-width:15px;padding:0;margin-left:4px;border:1px solid #7894b0;
+  border-radius:50%;background:transparent;color:#91abc5;font:700 11px/1 Arial,sans-serif;
+  cursor:pointer;letter-spacing:0;flex:none;
+}
+button.ayuda-indicador:hover,button.ayuda-indicador:focus-visible,button.ayuda-indicador[aria-expanded=true]{background:#bfe6ff;color:#202b47;outline-offset:2px}
+.ayuda-indicador-ventana{
+  position:fixed;z-index:10000;box-sizing:border-box;width:min(350px,calc(100vw - 16px));
+  max-height:calc(100vh - 16px);overflow:auto;padding:14px 16px;border:1px solid #829dbb;
+  border-radius:6px;background:#25334e;color:#f5f7fc;box-shadow:0 5px 20px #0008;
+  font:14px/1.45 Arial,sans-serif;text-align:left;
+}
+.ayuda-indicador-ventana p{white-space:pre-line;margin:8px 0 0}
+.descarga-grafico-svih{gap:4px;align-items:center}
+.evolucion-recuentos{position:relative}
+.evolucion-recuentos>.ayuda-indicador{position:absolute;bottom:3px;left:3px;margin:0}
