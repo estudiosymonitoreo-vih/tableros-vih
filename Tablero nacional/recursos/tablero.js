@@ -36,7 +36,7 @@
   ];
   const detalles = [
     ["Prop_indetectables", "Carga viral indetectable", 1, 1, true],
-    ["revincular", "Personas que retiraron TARV los últimos 12 meses, ya no lo hacen, están vivas y no tienen otra cobertura social"],
+    ["Prop_perdida_seguimiento", window.SVIH_CATALOGO_INDICADORES.Prop_perdida_seguimiento[0], 1, 1, true],
     ["Prop_notificados", "Notificados en el Sistema Nacional de Vigilancia de la Salud", 1, 1, true],
     ["Prop_caso_confirmado", "Correctamente notificados en el Sistema Nacional de Vigilancia de la Salud", 1, 1, true]
   ];
@@ -118,17 +118,10 @@
       cobertura.append(disponibilidad,badge);
       cont.append(cobertura);
     }
-    if (campo === "revincular") {
+    if (campo === "Prop_perdida_seguimiento") {
       cont.classList.add("perdida-seguimiento");
-      label.title=titulo;textoLabel.textContent="Sin retiro de TARV";
-      const criterio=document.createElement("p");criterio.className="criterio-seguimiento";criterio.textContent="Personas vivas, con retiro en los últimos 12 meses y sin otra cobertura social";cont.append(criterio);
-      valor.remove();
-      for (const [id, texto] of [["perdidos_90_179","3 a 6 meses"],["perdidos_180_mas","180 días o más"]]) {
-        const linea = document.createElement("div"); linea.className = "desglose";
-        const etiqueta = document.createElement("span"); etiqueta.textContent = texto;
-        const cantidad = document.createElement("strong"); cantidad.dataset.campo = id;
-        cantidad.textContent = formato(fila[id]); linea.append(etiqueta,cantidad); cont.append(linea);
-      }
+      textoLabel.append(window.botonPerdidaSVIH(fila));
+      valor.textContent = formato(window.porcentajePerdidaSeguimientoSVIH(fila), dec, escala, porcentaje);
     }
     return cont;
   }

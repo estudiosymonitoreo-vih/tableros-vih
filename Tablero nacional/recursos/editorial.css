@@ -239,10 +239,7 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .supresion>.intervalo{grid-column:2;align-self:center;font-size:12px;font-weight:400;margin:0;line-height:1.4}
   .supresion .cobertura{grid-column:1/3;font-size:12px;font-weight:500;margin-top:6px;white-space:normal;flex-wrap:wrap;gap:4px}
   .supresion .cobertura strong{font-size:19px;line-height:1}
-  .perdida-seguimiento{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:0 12px}
   .perdida-seguimiento .etiqueta{grid-column:1/3;font-size:17px!important;font-weight:700}
-  .criterio-seguimiento{grid-column:1/3;font-size:11px;line-height:1.25;margin:0 0 5px;order:1}
-  .perdida-seguimiento .desglose{order:2;display:flex;flex-direction:column;align-items:flex-start;padding:0;font-size:12px;gap:4px}
   .desglose strong{font-size:30px;letter-spacing:-.6px;line-height:1}
   .panel-mapa{top:-128px;height:470px;padding-left:18px}.panel-mapa h3{font-size:19px}
   .panel-mapa>p{font-size:9px}
@@ -383,7 +380,6 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .genero-ring{height:135px;display:flex;align-items:center}.genero-ring .dona-svg{height:135px;flex:none}
   .genero-leyenda>div{display:grid;grid-template-columns:12px 1fr 65px 60px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.genero-leyenda i{height:11px;width:11px}
   .perfil-genero{height:420px}.perfil-localidades{height:300px}.perfil-edad{height:275px}
-  .criterio-seguimiento{font-size:13px;line-height:1.35;margin:0 0 10px}
   .tabla-editorial-previa th:first-child,.tabla-editorial-previa td:first-child{width:58%}.tabla-editorial-previa td{font-size:12px}
   .nota-carga{font-size:11px;line-height:1.4;margin-top:4px}.subtitulo-esquema{display:block;font-size:12px;font-weight:400}
   footer .volver-tableros{margin:0;order:1;font-size:10px}.editorial-dialog{padding:14px}.dialog-cabecera h2{font-size:17px}
@@ -602,8 +598,7 @@ header .encabezado-texto .eyebrow{position:static;margin:0;font-weight:450}
 :root{--tarv-sin-retiro-90:#ffd09c;--tarv-sin-retiro-180:#f6a04d}
 .evolucion-grupos-perdida>.mini:first-child .numero-indicador{color:var(--tarv-sin-retiro-90)!important}
 .evolucion-grupos-perdida>.mini:nth-child(3) .numero-indicador{color:var(--tarv-sin-retiro-180)!important}
-.perdida-seguimiento strong[data-campo="perdidos_90_179"],.tg-perdida strong[data-campo="perdidos_90_179"]{color:var(--tarv-sin-retiro-90)}
-.perdida-seguimiento strong[data-campo="perdidos_180_mas"],.tg-perdida strong[data-campo="perdidos_180_mas"]{color:var(--tarv-sin-retiro-180)}
+.detalles .perdida-seguimiento .valor,.territorial .tg-perdida .numero-indicador{color:var(--tarv-sin-retiro-180)}
 @media(min-width:700px){
   .diseno-evolucion{grid-template-rows:94px 194px 178px}
   .evolucion-resumen{margin:0;padding-bottom:4px}
@@ -758,6 +753,9 @@ button.ayuda-indicador:hover,button.ayuda-indicador:focus-visible,button.ayuda-i
   border-radius:6px;background:#25334e;color:#f5f7fc;box-shadow:0 5px 20px #0008;
   font:14px/1.45 Arial,sans-serif;text-align:left;
 }
+.ayuda-indicador-ventana .tramo-90{color:var(--tarv-sin-retiro-90)}
+.ayuda-indicador-ventana .tramo-180{color:var(--tarv-sin-retiro-180)}
+.ayuda-indicador-ventana .total-revincular{color:#7de3da}
 .ayuda-indicador-ventana p{white-space:pre-line;margin:8px 0 0}
 .descarga-grafico-svih{gap:4px;align-items:center}
 .evolucion-recuentos{position:relative}

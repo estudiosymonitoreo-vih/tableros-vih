@@ -198,7 +198,13 @@
   function resumenGeneral(host){const r=actual(),g=el('div','territorial-general');host.append(g);const kpis=el('div','tg-kpis');g.append(kpis);for(const[n,c,p,cl]of[['Personas en TARV','N_TARV',false,'acento'],['Hace 12 meses','N_TARV_hace_1_anio'],['Variación interanual','Variación_TARV',true,'tg-variacion'],['TARV · criterio ONUSIDA','N_TARV_criterio_OMS'],['Instituciones que dispensan TARV','N_instituciones_disp_TARV',false,'acento tg-instituciones']])tarjeta(kpis,n,r[c],p,cl);
     const referencia=referenciaTerritorial();
     mostrarReferencia(kpis.querySelector('.tg-variacion .interior'),referencia.fila?.['Variación_TARV'],referencia.etiqueta);
-    const actividad=el('div','tg-actividad');g.append(actividad);tarjeta(actividad,'Al menos una dispensa este año',r['dispensa_TARV_'+datos.anio],false,'tg-dispensa');tarjeta(actividad,'Primera dispensa registrada este año',r['Anio_1er_TARV_'+datos.anio],false,'tg-inicios');tarjeta(actividad,'Personas con VIH con alguna prestación en '+datos.anio,r['N_VIH_seguimiento_'+datos.anio],false,'tg-seguimiento');const s=supresion(g,true);s.parentElement.classList.add('tg-supresion');const perdida=panel(g,'Sin retiro de TARV · personas vivas, con retiro en los últimos 12 meses y sin otra cobertura social','tg-perdida');[['3 a 6 meses sin retiro','perdidos_90_179'],['180 días o más sin retiro','perdidos_180_mas']].forEach(([n,c])=>{const x=el('div','perdida-linea');const valor=el('strong',null,f(r[c]));valor.dataset.campo=c;x.append(el('small',null,n),valor);perdida.append(x)});const ref=referenciaTerritorial();
+    const actividad=el('div','tg-actividad');g.append(actividad);tarjeta(actividad,'Al menos una dispensa este año',r['dispensa_TARV_'+datos.anio],false,'tg-dispensa');tarjeta(actividad,'Primera dispensa registrada este año',r['Anio_1er_TARV_'+datos.anio],false,'tg-inicios');tarjeta(actividad,'Personas con VIH con alguna prestación en '+datos.anio,r['N_VIH_seguimiento_'+datos.anio],false,'tg-seguimiento');const s=supresion(g,true);s.parentElement.classList.add('tg-supresion');
+    const tituloPerdida=window.SVIH_CATALOGO_INDICADORES.Prop_perdida_seguimiento[0];
+    const perdida=tarjeta(g,tituloPerdida,window.porcentajePerdidaSeguimientoSVIH(r),true,'tg-perdida');
+    const etiqueta=el('span',null,tituloPerdida);
+    etiqueta.append(window.botonPerdidaSVIH(r));
+    perdida.parentElement.querySelector('.rotulo').replaceChildren(etiqueta);
+    const ref=referenciaTerritorial();
     for(const [titulo,campo,clase] of [
       ['Notificados en el Sistema Nacional de Vigilancia de la Salud','Prop_notificados','tg-notificados'],
       ['Correctamente notificados en el Sistema Nacional de Vigilancia de la Salud','Prop_caso_confirmado','tg-confirmados']
@@ -291,7 +297,7 @@
     const porSolapa = {
       general: ["N_TARV", "N_TARV_hace_1_anio", "Variación_TARV", "N_TARV_criterio_OMS", "N_instituciones_disp_TARV",
         "Dispensa_TARV", "Anio_1er_TARV", "N_VIH_seguimiento", "Prop_indetectables", "Prop_con_info_cv",
-        "perdidos_90_179", "perdidos_180_mas", "Prop_notificados", "Prop_caso_confirmado", "Personas_en_TARV",
+        "Prop_perdida_seguimiento", "perdidos_90_179", "perdidos_180_mas", "Prop_notificados", "Prop_caso_confirmado", "Personas_en_TARV",
         "mapa_tarv", "residencia"],
       tratamiento: ["N_TARV", "Porc_caducados", "N_instituciones_disp_TARV", "Prop_perdida_seguimiento", "N_DTG_tto", "Prop_DTG_tto", "Biterapia",
         "Prop_biterapia", "esquemas", "tarv_institucion", "meses_dispensa", "farmacos", "flujo", "cohorte"],

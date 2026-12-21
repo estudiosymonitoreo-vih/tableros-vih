@@ -41,7 +41,7 @@ window.SVIH_CATALOGO_INDICADORES = Object.freeze({
   "Prop_TARV_55_mas": ["% de personas en TARV de 55 años o más", "Porcentaje de personas de 55 años o más entre quienes están en TARV y tienen edad válida al corte.", "Se excluyen las edades faltantes del denominador."],
   "Prom_CV_2026": ["Promedio de cargas virales / persona 2026", "Promedio de estudios de carga viral por persona con al menos un estudio de carga viral en 2026, según la serie anual de Laboratorio.", "Corresponde a los datos disponibles al corte y al agregado de atención seleccionado. Un valor faltante se muestra sin dato."],
   "Prom_CD4_2026": ["Promedio de CD4 / persona 2026", "Promedio de estudios de CD4 por persona con al menos un estudio de CD4 en 2026, según la serie anual de Laboratorio.", "Corresponde a los datos disponibles al corte y al agregado de atención seleccionado. Un valor faltante se muestra sin dato."],
-  "Prop_perdida_seguimiento": ["Pérdida de seguimiento último año", "Se suman los grupos de 90 a 179 y de 180 días o más desde el vencimiento de la última dispensa. Se divide por esa suma más las personas en TARV y se multiplica por 100.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación. Si falta algún recuento o el denominador es cero, se muestra un guion."],
+  "Prop_perdida_seguimiento": ["Pérdida de seguimiento último año", "Se suman los grupos de 90 a 179 y de 180 días o más desde el vencimiento de la última dispensa. Se divide por esa suma más las personas en TARV y se multiplica por 100.", "Personas con estado VIH, sin fallecimiento ni cobertura social registrados y sin PUCO en el último remito VIH. Los días se cuentan desde el agotamiento de la medicación."],
   "Porc_casos": ["Diagnósticos de VIH como porcentaje del total nacional", "Diagnósticos de VIH en la jurisdicción de residencia divididos por el total nacional del mismo año, por 100."],
   "Casos_2024": ["N° de nuevos diagnósticos de VIH", "Número de diagnósticos de VIH notificados al SNVS en el año de referencia.", "El contexto epidemiológico indica el año y el origen del dato. El territorio corresponde a la jurisdicción de residencia."],
   "Tasa_2024": ["Tasa de VIH por 100 mil habitantes", "Nuevos diagnósticos notificados por cada 100.000 habitantes en el año mostrado.", "La comparación se hace por jurisdicción de residencia."],
@@ -180,8 +180,30 @@ window.listadoDefinicionesSVIH = (ambito, solapas) => {
     abierta.ventana.remove();
     abierta = null;
   }
+  window.botonPerdidaSVIH = ({perdidos_90_179: a, perdidos_180_mas: b}) => {
+    const [titulo, formula, criterios] = window.SVIH_CATALOGO_INDICADORES.Prop_perdida_seguimiento;
+    const numero = n => Number.isFinite(n) ? n.toLocaleString('es-AR') : '—';
+    const total = [a, b].every(Number.isFinite) ? a + b : null;
+    const texto = document.createElement('span');
+    texto.append('Personas que retiraron TARV en los últimos 12 meses y ya no están en TARV al corte. ', criterios, '\n');
+    for (const [etiqueta, valor, clase] of [
+      ['90 a 179 días', a, 'tramo-90'],
+      ['180 días o más', b, 'tramo-180'],
+      ['Total a revincular', total, 'total-revincular']
+    ]) {
+      const cantidad = document.createElement('strong');
+      cantidad.className = clase;
+      cantidad.textContent = numero(valor);
+      texto.append('\n', etiqueta, ': ', cantidad);
+    }
+    texto.append('\n\n', formula);
+    return crearBotonAyuda(titulo, texto);
+  };
   window.botonAyudaSVIH = (id, clase = '') => {
     const [titulo, texto] = ayudas[id];
+    return crearBotonAyuda(titulo, texto, clase);
+  };
+  function crearBotonAyuda(titulo, texto, clase = '') {
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.className = `ayuda-indicador ${clase}`;
@@ -199,7 +221,7 @@ window.listadoDefinicionesSVIH = (ambito, solapas) => {
       const encabezado = document.createElement('strong');
       encabezado.textContent = titulo;
       const cuerpo = document.createElement('p');
-      cuerpo.textContent = texto;
+      cuerpo.append(texto);
       ventana.append(encabezado, cuerpo);
       document.body.append(ventana);
       const r = boton.getBoundingClientRect(), ancho = ventana.offsetWidth, alto = ventana.offsetHeight;
@@ -209,7 +231,7 @@ window.listadoDefinicionesSVIH = (ambito, solapas) => {
       abierta = {boton, ventana};
     });
     return boton;
-  };
+  }
   document.addEventListener('click', event => { if (abierta && !abierta.ventana.contains(event.target)) cerrar(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && abierta) { abierta.boton.focus(); cerrar(); } });
   window.addEventListener('resize', cerrar);
