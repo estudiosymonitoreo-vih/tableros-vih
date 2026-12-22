@@ -168,7 +168,7 @@ function detalle(host,filas,{valorPorcentual=false,mostrarMuestra=true,nombreCsv
  ver.onclick=()=>abrirDialogo(host.dataset.tituloDatos||host.querySelector('h3')?.textContent||'Datos del gráfico',scroll);
  b.disabled=!filas.length;b.onclick=()=>{const csv=[campos,...filas.map(r=>campos.map(c=>r[c]??''))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const a=nodo('a');a.href=url;a.download=nombreCsv??(pagina.startsWith('sifilis')?`${pagina}.csv`:`vih-${pagina}.csv`);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};acciones.append(ver,b);host.append(acciones);
 }
-function vacio(host){host.append(nodo('p','Sin datos para esta selección.','vacio'));}
+function vacio(host,mensaje='Sin datos para esta selección.'){host.append(nodo('p',mensaje,'vacio'));}
 function abreviarVia(v){return ({'Prácticas sexuales con mujeres sin protección':'Sexual con mujeres (sin protección)','Prácticas sexuales con varones sin protección':'Sexual con varones (sin protección)','Prácticas sexuales con trans sin protección':'Sexual con personas trans (sin protección)','Uso compartido de equipo de inyección en los últimos 10 años':'Equipo de inyección compartido'})[v]||v;}
 function leyenda(host,series,coloresSeries){const l=nodo('div',null,'leyenda');series.forEach((s,i)=>{const t=nodo('span'),m=nodo('i',null,'muestra');m.style.background=coloresSeries?.[s]||colores[i%colores.length];t.append(m,document.createTextNode(textoVisible(abreviarVia(s))));t.title=s;l.append(t);});host.append(l);return l;}
 function incluirPeriodoTitulo(host,filas){
@@ -209,11 +209,11 @@ function dibujarApiladoPorcentualHorizontal(s,w,h,categorias,series,matriz,color
   }
  }
 }
-function grafico(host,filas,{tipo='linea',porcentaje=false,maximoPorcentaje=100,unidad='',ordenSeries=null,decimales=1,datosDetalle=null,ancho=720,alto=390,ordenX=null,coloresSeries=null,separacionBarras=1,tooltips=true,rotularTotales=false,rotularAlFinal=[],proporcionFija=false,soloGrafico=false}={}){
+function grafico(host,filas,{tipo='linea',porcentaje=false,maximoPorcentaje=100,unidad='',ordenSeries=null,decimales=1,datosDetalle=null,ancho=720,alto=390,ordenX=null,coloresSeries=null,separacionBarras=1,tooltips=true,rotularTotales=false,rotularAlFinal=[],proporcionFija=false,soloGrafico=false,mensajeVacio}={}){
  incluirPeriodoTitulo(host,filas);
  const formatoDetalle={valorPorcentual:porcentaje&&!datosDetalle};
  if(!filas.some(r=>r.valor!=null)&&!filas.some(r=>r.insuficiente)){
-  vacio(host);
+  vacio(host,mensajeVacio);
   if(!soloGrafico)detalle(host,datosDetalle||filas,formatoDetalle);
   return;
  }
@@ -1230,6 +1230,13 @@ function seccionCoinfeccion(host){
 function confirmadosTransmisionVertical(fila){
  return fila?.confirmados??(fila?.expuestos>0&&fila.pct_sobre_expuestos===0?0:null);
 }
+function sinExpuestosPerinatales(fila){
+ if(!fila)return false;
+ if(fila.expuestos===0)return true;
+ if(fila.expuestos!=null||fila.cerrados!=null||fila.confirmados!=null)return false;
+ const coincide=r=>r.anio===fila.anio&&r.geografia===fila.geografia;
+ return !vertical.cargas.some(coincide)&&!vertical.laboratorio.some(coincide);
+}
 function mapaTransmisionVertical(host){
  const opciones=[
   {indicador:'N° de expuestos perinatales',campo:'expuestos'},
@@ -1250,9 +1257,11 @@ function mapaTransmisionVertical(host){
  const {campo,fuente=vertical.casos}=opciones.find(r=>r.indicador===indicador);
  const porcentual=indicador.startsWith('%');
  const datosPorProvincia=new Map(fuente.filter(r=>r.anio===anio).map(r=>[r.geografia,r]));
+ const casosPorProvincia=new Map(vertical.casos.filter(r=>r.anio===anio).map(r=>[r.geografia,r]));
  const filas=D.mapa.provincias.features.map(({id})=>{
   const geografia=nombreMapa(id),fila=datosPorProvincia.get(geografia);
-  const valor=campo==='confirmados'?confirmadosTransmisionVertical(fila):fila?.[campo]??null;
+  const valor=sinExpuestosPerinatales(casosPorProvincia.get(geografia))?0:
+   campo==='confirmados'?confirmadosTransmisionVertical(fila):fila?.[campo]??null;
   return {anio,geografia,indicador,valor};
  });
  p.dataset.tituloExportacion=tituloMapaExportado(indicador,anio);
@@ -1270,6 +1279,7 @@ function seccionTransmisionVertical(host){
  const principales=layout(indicadores,'vertical-columnas vertical-principales');
  const casos=panel(principales,`Proporción de casos de transmisión perinatal del VIH · ${geografia}, ${periodo}`);
  const filas=seleccion(vertical.casos);
+ const mensajeSinExpuestos='Sin expuestos perinatales';
  const tabla=nodo('table'), encabezado=nodo('thead'), cabecera=nodo('tr'), cuerpo=nodo('tbody');
  const campos=[
   ['Expuestos','expuestos'],['Casos cerrados','cerrados'],['Porcentaje de casos cerrados','pct_cerrados'],
@@ -1301,7 +1311,8 @@ function seccionTransmisionVertical(host){
   {anio:r.anio,serie:'Realizadas antes de los dos meses',valor:r.porcentaje},
   {anio:r.anio,serie:'No realizado antes de los 2 meses',valor:r.porcentaje_no_realizadas}
  ]);
- grafico(cargas,barrasCargas,{tipo:'barras',porcentaje:true,separacionBarras:12,datosDetalle:cargasFilas});
+ grafico(cargas,barrasCargas,{tipo:'barras',porcentaje:true,separacionBarras:12,datosDetalle:cargasFilas,
+  mensajeVacio:filas.length&&filas.every(sinExpuestosPerinatales)?mensajeSinExpuestos:undefined});
  cargas.querySelector('.muestra-n').remove();
  if(cargasFilas.length)cargas.insertBefore(
   nodo('p',cargasFilas.map(r=>`${r.anio} · ${fmt(r.realizadas,0)} de ${fmt(r.expuestos,0)}`).join(' | '),'nota'),
@@ -1332,7 +1343,8 @@ function seccionTransmisionVertical(host){
   const porAnioPanel=panel(comparacion,String(anio));
   grafico(porAnioPanel,porAnio.map(r=>({anio:ventanas[r.ventana],serie:etiquetasEstado[r.estado],valor:r.porcentaje})),{
    tipo:'apilado-horizontal',porcentaje:true,ordenX:Object.values(ventanas),ordenSeries,coloresSeries:paleta,
-   rotularAlFinal:[ventanas[ventanaFinal]],soloGrafico:true
+   rotularAlFinal:[ventanas[ventanaFinal]],soloGrafico:true,
+   mensajeVacio:sinExpuestosPerinatales(filas.find(r=>r.anio===anio))?mensajeSinExpuestos:undefined
   });
   if(porAnio.length)porAnioPanel.append(nodo('p',`n = ${fmt(porAnio[0].total,0)}`,'nota'));
  }
