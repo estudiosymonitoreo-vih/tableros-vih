@@ -87,7 +87,9 @@ tr:nth-child(even) td{background:#ffffff09}.tabla-definiciones td{vertical-align
 .perfil-resumen>.rotulo{display:none}.perfil-resumen .interior{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:center;padding:0;border-top:1px solid var(--regla);border-bottom:1px solid var(--regla)}
 .perfil-resumen .numero-indicador{position:static;font-size:39px;text-align:left;padding:0}
 .perfil-resumen .cifras-genero{position:static;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto;gap:14px;text-align:left}
-.cifras-genero small{font-size:11px;color:#dce6f4;font-weight:400}.cifras-genero strong{font-size:22px}
+.cifras-genero small{font-size:11px;color:#dce6f4;font-weight:400}.cifras-genero strong,.perfil-atencion strong{font-size:22px}
+.perfil-atencion{display:grid;grid-template-columns:max-content 1fr;align-items:center;gap:3px 9px;font-size:12px;line-height:1.1}
+.perfil-atencion strong{text-align:right;font-variant-numeric:tabular-nums}
 .perfil-localidades .rotulo,.perfil-residencia .rotulo,.perfil-genero .rotulo,.perfil-mediana .rotulo,.perfil-edad .rotulo{font-family:Arial,Helvetica,sans-serif;font-size:13px;height:34px;min-height:34px}
 .perfil-localidades td{white-space:normal;font-size:11px}.perfil-localidades td:first-child{max-width:none}
 .perfil-mediana .interior{padding:0}.perfil-mediana svg rect{fill:#9ed9fa}
@@ -252,7 +254,9 @@ button,select,input,.rotulo,.etiqueta,.tabla-definiciones th,.panel-mapa h3{font
   .perfil-total>span{font-size:16px;line-height:1.3;max-width:110px}
   .perfil-total>.perfil-residentes{max-width:165px;font-size:14px;text-wrap:balance}
   .perfil-resumen .cifras-genero{flex:1;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
-  .cifras-genero small{font-size:12px;white-space:nowrap;font-weight:550}.cifras-genero strong{font-size:25px;font-weight:700}
+  .perfil-atencion{border-right:1px solid #829dbb;padding-right:14px}
+  .perfil-resumen .perfil-atencion+.cifras-genero{gap:8px;grid-template-columns:repeat(6,auto);justify-content:space-between}
+  .cifras-genero small{font-size:12px;white-space:nowrap;font-weight:550}.cifras-genero strong,.perfil-atencion strong{font-size:25px;font-weight:700}
   .perfil-genero .interior{display:grid;grid-template-columns:155px minmax(0,1fr);gap:12px;align-items:center;overflow:visible;padding:0}
   .genero-ring{height:118.5px;min-height:0;display:flex;align-items:center}.genero-ring .dona-svg{height:118.5px;width:100%;flex:none}
   .genero-leyenda{display:flex;flex-direction:column;gap:7px;padding-right:5px;min-width:0}

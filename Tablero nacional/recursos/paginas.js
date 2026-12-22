@@ -15,16 +15,19 @@
   const provincia=()=>$("provincia").value;
   const filas=id=>(t[id]||[]).filter(r=>r.Provincia_atencion===provincia());
   const botonInforme=$("descargar-informe-provincial");
-  function actualizarAccesoAreas(boton, jurisdiccion, ocultar = false) {
-    if (!boton) return;
+  function claveDistrito(jurisdiccion) {
     const clave = String(jurisdiccion).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .trim().toLowerCase().replace(/, argentina$/, "").replace(/^provincia (de )?/, "");
-    const alias = ["ciudad de buenos aires", "ciudad autonoma de buenos aires"].includes(clave) ? "caba" : clave;
-    const jurisdicciones = ["buenos aires", "caba", "catamarca", "chaco", "chubut", "cordoba",
+    return ["ciudad de buenos aires", "ciudad autonoma de buenos aires"].includes(clave) ? "caba" : clave;
+  }
+  const distritos = ["buenos aires", "caba", "catamarca", "chaco", "chubut", "cordoba",
       "corrientes", "entre rios", "formosa", "jujuy", "la pampa", "la rioja", "mendoza", "misiones",
       "neuquen", "rio negro", "salta", "san juan", "san luis", "santa cruz", "santa fe",
-      "santiago del estero", "tierra del fuego", "tucuman", "hospitales nacionales",
-      "servicios penitenciarios", "desconocido"];
+      "santiago del estero", "tierra del fuego", "tucuman"];
+  function actualizarAccesoAreas(boton, jurisdiccion, ocultar = false) {
+    if (!boton) return;
+    const alias = claveDistrito(jurisdiccion);
+    const jurisdicciones = [...distritos, "hospitales nacionales", "servicios penitenciarios", "desconocido"];
     boton.hidden = ocultar || !jurisdicciones.includes(alias);
     if (!boton.hidden) {
       const pagina = alias === "buenos aires" ? "index" : alias.replaceAll(" ", "-");
@@ -924,13 +927,33 @@
     if(!registros.length&&d.demostracion)return id==='totales'?[general()]:filas(id);
     return registros.filter(r=>claveResidencia(r.Provincia_residencia)===claveResidencia(provincia()));
   };
+  function resumenAtencion(residencia,total){
+    const bloque=el('div','perfil-atencion');
+    const cruces=perfilFilas('cruces');
+    let mismo=0, otros=0;
+    for(const fila of cruces){
+      const destino=claveDistrito(fila.Jurisdiccion_atencion);
+      if(!distritos.includes(destino) || !numeric(fila.Personas))continue;
+      if(destino===residencia)mismo+=fila.Personas;
+      else otros+=fila.Personas;
+    }
+    bloque.title='Sobre el total de residentes en TARV. Los casos sin distrito de atención identificado quedan fuera de ambos porcentajes.';
+    for(const [cantidad,texto] of [[mismo,'atendidas en el mismo distrito'],[otros,'atendidas en otros distritos']]){
+      const valor=total>0 && cruces.some(r=>numeric(r.Personas))?f(100*cantidad/total,1)+'%':'—';
+      bloque.append(el('strong',null,valor),el('span',null,texto));
+    }
+    return bloque;
+  }
   function perfil(host){
     const g=el('div','diseno-perfil');host.append(g);
     const nacional=claveResidencia(provincia())==='pais';
     const rotulo=nacional?'personas en TARV':'Personas en TARV residentes en el distrito';
     const resumen=panel(g,'Personas en TARV','perfil-resumen'),hero=el('div','perfil-total');
-    hero.append(el('strong',null,f(perfilFilas('totales')[0]?.N_TARV)),el('span',nacional?null:'perfil-residentes',rotulo));
+    const total=perfilFilas('totales')[0]?.N_TARV;
+    hero.append(el('strong',null,f(total)),el('span',nacional?null:'perfil-residentes',rotulo));
     resumen.append(hero);
+    const distrito=claveDistrito(provincia());
+    if(distritos.includes(distrito))resumen.append(resumenAtencion(distrito,total));
     const grupos=[['Varones',['Varón CIS','Varón cis','Varón']],['Mujeres',['Mujer CIS','Mujer cis','Mujer']],['Mujeres trans',['Mujer trans']],['Varones trans',['Varón trans']],['Otros',['Otros','Otro']],['Sin información',['Desconocido','SD']]];
     const cifras=el('div','cifras-genero');grupos.forEach(([nombre,aliases])=>{const r=perfilFilas('genero').find(r=>aliases.includes(r.Genero)),c=el('div');c.append(el('small',null,nombre),el('strong',null,f(r?.Casos)));cifras.append(c)});resumen.append(cifras);
     const porcentaje=r=>numeric(r?.Porcentaje)?f(r.Porcentaje,1)+'%':'—';
