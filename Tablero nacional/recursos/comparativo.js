@@ -2,6 +2,8 @@
 "use strict";
 // Un único contrato de unidades para mapa, tarjeta nacional y barras.
 const configuracionComparativoSVIH = [
+  ...Object.keys(window.SVIH_INDICADORES_PROXIMIDAD).map(id=>[id,window.SVIH_ETIQUETAS_INDICADORES[id],
+    window.SVIH_ETIQUETAS_INDICADORES[id],id,"porcentaje",1]),
   ["N_TARV","N° de personas en TARV","Cantidad de personas en TARV","N_TARV","numero",1],
   ["Porc_en_TARV","% de personas en TARV por provincia de atención","% de personas en TARV por jurisdicción de atención","Porc_en_TARV","porcentaje",1],
   ["Prop_residentes","% de personas en TARV por residencia","% de personas en TARV por provincia de residencia","Prop_residentes","porcentaje",1],

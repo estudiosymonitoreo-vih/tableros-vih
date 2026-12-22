@@ -9,7 +9,15 @@ window.porcentajePerdidaSeguimientoSVIH = ({N_TARV, perdidos_90_179, perdidos_18
 };
 
 // Correspondencia literal del CASE de Looker Studio provisto por la persona usuaria.
+window.SVIH_INDICADORES_PROXIMIDAD = Object.freeze({
+  Prop_coincidencia_residencia_dispensa: "concordancia",
+  Prop_distancia_tarv_10km: "km10",
+  Prop_disponibilidad_tarv_local: "disponibilidad"
+});
 window.SVIH_ETIQUETAS_INDICADORES = Object.freeze({
+  Prop_coincidencia_residencia_dispensa: "% de coincidencia entre localidad de residencia y de dispensa (por residencia)",
+  Prop_distancia_tarv_10km: "% de personas a menos de 10 km entre residencia y dispensa (por residencia)",
+  Prop_disponibilidad_tarv_local: "% de disponibilidad potencial de entrega de TARV en misma localidad de residencia",
   "Variación_TARV": "Variación interanual de las personas en TARV",
   N_TARV: "N° de personas en tratamiento antirretroviral (TARV)",
   N_TARV_criterio_OMS: "N° de personas en TARV (criterio OMS)",

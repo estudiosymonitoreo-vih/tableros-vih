@@ -303,7 +303,7 @@ window.crearMapaSVIH = (() => {
         boton.disabled=true;
         boton.textContent="↓ PNG";
         try{
-          const alcanceNacional=panel.matches(".perfil-residencia");
+          const alcanceNacional=panel.matches(".perfil-residencia") && panel.dataset.excepcion==="nacional";
           const titulo=original.dataset.tituloExportacion||panel.dataset.tituloExportacion||
             (alcanceNacional?original.getAttribute("aria-label"):panel.querySelector(".rotulo")?.textContent)||
             original.getAttribute("aria-label")||"Gráfico";
