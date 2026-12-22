@@ -924,68 +924,6 @@
     if(!registros.length&&d.demostracion)return id==='totales'?[general()]:filas(id);
     return registros.filter(r=>claveResidencia(r.Provincia_residencia)===claveResidencia(provincia()));
   };
-  function proximidadPerfil(host){
-    const p=panel(host,'Proximidad territorial a la dispensa de TARV','perfil-proximidad');
-    const pais=(t.proximidad||[]).find(r=>claveResidencia(r.Provincia_residencia)==='pais');
-    const clave=claveResidencia;
-    const a=(t.proximidad||[]).find(r=>clave(r.Provincia_residencia)===clave(provincia()));
-    const pct=v=>numeric(v)?f(v,1)+'%':'—';
-    const esPais=normalizarJurisdiccion(provincia())==='pais';
-    const indicador=(nombre,campo)=>{
-      const fila=el('div','proximidad-indicador');
-      fila.append(el('span',null,nombre),el('strong',null,pct(a?.[campo])));
-      if(!esPais)fila.append(el('small',null,'País '+pct(pais?.[campo])));
-      p.append(fila);
-    };
-    indicador('Coincidencia entre localidad de residencia y de dispensa','concordancia');
-    indicador('Distancia entre residencia y dispensa < 10km','km10');
-    const coloresDist=['#9ed9fa','#75c3ca','#accfc4','#e6c97d','#f1ac60'];
-    const etiquetas=['<10 km','10 a <25 km','25 a <50 km','50 a <100 km','≥100 km'];
-    const intervalos=r=>r&&numeric(r.km100)?[r.km10,r.km25-r.km10,r.km50-r.km25,r.km100-r.km50,100-r.km100]:[];
-    const valores=intervalos(a),nacionales=intervalos(pais);
-    const grafico=sv('svg',{class:'grafico-svg proximidad-distancias',viewBox:'0 0 220 180',role:'img',
-      'aria-label':'Distribución de distancias a la última dispensa'});
-    grafico.dataset.tituloExportacion='Distribución de distancias entre residencia y última dispensa de TARV';
-    const x=2,w=49,top=4,alto=172;
-    let acumulado=0;
-    etiquetas.forEach((etiqueta,i)=>{
-      const valor=valores[i],altura=numeric(valor)?alto*valor/100:0;
-      const y=top+alto-acumulado-altura;
-      const color=coloresDist[i];
-      if(altura>0){
-        const segmento=sv('rect',{x,y,width:w,height:altura,fill:color});
-        segmento.append(sv('title',{},etiqueta+' · '+pct(valor)));
-        grafico.append(segmento);
-        if(altura>=7){
-          grafico.append(sv('text',{x:x+w/2,y:y+altura/2,'text-anchor':'middle',
-            'dominant-baseline':'middle',fill:'#18284b','font-size':Math.min(10,altura-0.5),'font-weight':700},pct(valor)));
-        }
-        acumulado+=altura;
-      }
-      const fila=34+i*28;
-      grafico.append(sv('rect',{x:60,y:fila-8,width:8,height:8,fill:color}),
-        sv('text',{x:72,y:fila,fill:'#fff','font-size':10},etiqueta));
-      if(altura<7)grafico.append(sv('text',{x:177,y:fila,fill:'#fff','font-size':10,
-        'text-anchor':'end','font-weight':700},pct(valor)));
-      if(!esPais)grafico.append(sv('text',{x:218,y:fila,fill:'#d2d9e8','font-size':10,
-        'text-anchor':'end'},pct(nacionales[i])));
-    });
-    if(!esPais)grafico.append(sv('text',{x:218,y:11,fill:'#d2d9e8','font-size':10,'text-anchor':'end'},'País'));
-    if(!valores.length)grafico.append(sv('text',{x:x+w/2,y:90,fill:'#fff','font-size':14,'text-anchor':'middle'},'—'));
-    p.append(grafico);
-    anotarRecuentosPNG(p,a?.con_km,[],'Personas con distancia estimable');
-    indicador('Disponibilidad potencial de entrega de TARV en misma localidad de residencia','disponibilidad');
-    const info=el('button','ayuda-indicador','i');
-    info.title='Información de los indicadores';info.setAttribute('aria-label',info.title);
-    info.type='button';info.onclick=()=>abrirDialogoEditorial('Proximidad territorial a la dispensa de TARV',c=>{
-      const cobertura=(n,r)=>r?.total>0?pct(100*r[n]/r.total):'—';
-      c.append(el('p',null,'La distribución geográfica y los indicadores de proximidad territorial pueden estar afectados por un sesgo debido a la desactualización de la localidad de residencia registrada de las personas en TARV. Se excluyen las personas cuya última dispensa fue en otra provincia a más de 100 km de la residencia estimada. Se conservan las distancias dentro de la provincia y los casos sin información suficiente para aplicar el filtro.'));
-      c.append(el('p',null,'Se agrupa por provincia de residencia. La red activa incluye los establecimientos registrados en la última dispensa de al menos una persona en TARV en todo el país.'));
-      c.append(el('p',null,'Concordancia: misma localidad de residencia y última dispensa entre quienes tienen ambas identificadas. Población evaluable: '+cobertura('pares',a)+'.'));
-      c.append(el('p',null,'Distancia: línea recta entre la última dispensa y el punto territorial de residencia, incluyendo aproximaciones por departamento, comuna o localidad. Población evaluable: '+cobertura('con_km',a)+'. IIG global para <10 km: '+pct(a?.iig10_inf)+' a '+pct(a?.iig10_sup)+'. No es un intervalo de confianza estadístico.'));
-      c.append(el('p',null,'Disponibilidad potencial: al menos un establecimiento activo en la localidad de residencia entre personas con localidad identificada. Población evaluable: '+cobertura('identificadas',a)+'. CABA se considera una localidad única.'));
-    });p.parentElement.querySelector(".rotulo").append(info);
-  }
   function perfil(host){
     const g=el('div','diseno-perfil');host.append(g);
     const resumen=panel(g,'Personas en TARV','perfil-resumen'),hero=el('div','perfil-total');hero.append(el('strong',null,f(perfilFilas('totales')[0]?.N_TARV)),el('span',null,'personas en TARV'));resumen.append(hero);
@@ -1020,7 +958,6 @@
     const residencia=panel(g,nacional?'Jurisdicción de residencia y atención':'Jurisdicción de atención de residentes','perfil-residencia');
     residencia.parentElement.dataset.excepcion=nacional?'nacional':'residencia';
     jurisdiccionesPerfil(residencia);
-    proximidadPerfil(g);
     const orden=['Mujer CIS','Varón CIS','Mujer trans','Varón trans'],adultos=r=>orden.includes(r.Genero);
     const edad=panel(g,'Mediana de edad según género','perfil-mediana');
     edad.id='grafico-edad-perfil';
@@ -1420,7 +1357,6 @@
       filasCorte.push({Provincia_atencion:r.Provincia_atencion, Indicador:"Variación_TARV",
         Periodo:d.corte, Valor:r.Variación_TARV});
     }
-    for(const r of t.proximidad_historico||[])filasCorte.push({...r,Provincia_atencion:r.Provincia_residencia});
     const claveFila=r=>JSON.stringify([r.Provincia_atencion,r.Indicador,r.Periodo,r.Genero??null]);
     const clavesCorte=new Set(filasCorte.map(claveFila));
     const anteriores=(t.historico||[]).filter(r=>!clavesCorte.has(claveFila(r)));
