@@ -926,7 +926,11 @@
   };
   function perfil(host){
     const g=el('div','diseno-perfil');host.append(g);
-    const resumen=panel(g,'Personas en TARV','perfil-resumen'),hero=el('div','perfil-total');hero.append(el('strong',null,f(perfilFilas('totales')[0]?.N_TARV)),el('span',null,'personas en TARV'));resumen.append(hero);
+    const nacional=claveResidencia(provincia())==='pais';
+    const rotulo=nacional?'personas en TARV':'Personas en TARV residentes en el distrito';
+    const resumen=panel(g,'Personas en TARV','perfil-resumen'),hero=el('div','perfil-total');
+    hero.append(el('strong',null,f(perfilFilas('totales')[0]?.N_TARV)),el('span',nacional?null:'perfil-residentes',rotulo));
+    resumen.append(hero);
     const grupos=[['Varones',['Varón CIS','Varón cis','Varón']],['Mujeres',['Mujer CIS','Mujer cis','Mujer']],['Mujeres trans',['Mujer trans']],['Varones trans',['Varón trans']],['Otros',['Otros','Otro']],['Sin información',['Desconocido','SD']]];
     const cifras=el('div','cifras-genero');grupos.forEach(([nombre,aliases])=>{const r=perfilFilas('genero').find(r=>aliases.includes(r.Genero)),c=el('div');c.append(el('small',null,nombre),el('strong',null,f(r?.Casos)));cifras.append(c)});resumen.append(cifras);
     const porcentaje=r=>numeric(r?.Porcentaje)?f(r.Porcentaje,1)+'%':'—';
@@ -954,7 +958,6 @@
       c.querySelector('title').textContent=`${i>=0?grupos[i][0]:categoria}: ${porcentaje(r)}`;
     });
     tablaEditorial(panel(g,'Residencia de las personas en TARV','perfil-localidades'),participacion(perfilFilas('localidades'),'Cantidad'),[['Localidad_residencia','Localidad'],['Cantidad','Personas'],['participacion','%',1,true]],5);
-    const nacional=claveResidencia(provincia())==='pais';
     const residencia=panel(g,nacional?'Jurisdicción de residencia y atención':'Jurisdicción de atención de residentes','perfil-residencia');
     residencia.parentElement.dataset.excepcion=nacional?'nacional':'residencia';
     jurisdiccionesPerfil(residencia);
